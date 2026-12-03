@@ -12,7 +12,8 @@ export const BARREIRA_Z = -27.2;
 const AMOSTRAS = TRILHA.getSpacedPoints(60);
 // a trilha é uma corrente de círculos (o jogo prende você dentro da união deles)
 export const CAMINHO = AMOSTRAS.filter((_, i) => i % 2 === 0).map(p => ({ t: 'circ', x: p.x, z: p.z, r: 4.2 }));
-export const FAROIS = [[3.9, 9.4], [-4.3, -3.2], [4.0, -15.6]];
+// faróis sempre dentro da trilha: 2,3 m do centro, alternando os lados
+export const FAROIS = [[.2, 1], [.5, -1], [.8, 1]].map(([t, lado]) => { const p = TRILHA.getPointAt(t), tg = TRILHA.getTangentAt(t); return [p.x - tg.z * lado * 2.3, p.z + tg.x * lado * 2.3, lado]; });
 export const altura = z => 8 * sstep(17, -27, z);
 const distTrilha = (x, z) => { let d = 1e9; for (const p of AMOSTRAS) d = Math.min(d, Math.hypot(x - p.x, z - p.z)); return Math.min(d, Math.max(0, Math.hypot(x, z - PLATO.z) - PLATO.r + 4.2)); };
 
@@ -42,13 +43,14 @@ export function buildPico() {
     if (i % 2) return;
     for (const s of [-1, 1]) {
       const t = TRILHA.getTangentAt(i / (AMOSTRAS.length - 1)), nx = -t.z * s, nz = t.x * s, r = R(.5, 1.4), x = a.x + nx * (4.6 + r * .6), z = a.z + nz * (4.6 + r * .6);
+      if (FAROIS.some(([fx, fz]) => Math.hypot(fx - x, fz - z) < 3.4)) continue;
       if (n < 70) { mt.compose(V(x, altura(z) - .2, z), q.setFromEuler(new THREE.Euler(R(0, 3), R(0, 3), R(0, 3))), V(r, r * .8, r)); rm.setMatrixAt(n++, mt); }
     }
   });
   rm.count = n; rm.castShadow = rm.receiveShadow = true; scene.add(rm);
 
   // faróis da trilha (apagados) com marcos de pedra
-  FAROIS.forEach(([x, z]) => { const y = altura(z); brazier(x, y, z, true, false, 'obj'); scene.add(mk(boxGeo(.9, 1.6, .9), MAT.stone, [x + Math.sign(x) * 1.1, y + .8, z])); });
+  FAROIS.forEach(([x, z]) => { const y = altura(z); brazier(x, y, z, true, false, 'obj'); });
 
   // barreira de luar na entrada do observatório
   const bm = new THREE.ShaderMaterial({
