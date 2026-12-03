@@ -60,7 +60,7 @@ const PROPS = {
   barco(x, z, k) {
     const y = k.yt(x, z), g = new THREE.Group(); g.position.set(x, y - .6, z); g.rotation.set(R(-.2, .2), R(0, 3), R(-.35, .35)); scene.add(g);
     const casco = deform(new THREE.CylinderGeometry(1.4, 1.4, 6, 18, 6, true, Math.PI * .5, Math.PI), v => { v.x *= 1 - Math.abs(v.y) / 6 * .6; });
-    casco.rotateZ(Math.PI / 2); g.add(mk(casco, MAT.wood)); g.add(mk(new THREE.CylinderGeometry(.08, .1, 5, 8), MAT.wood, [0, 2, 0], [R(-.4, .4), 0, R(-.4, .4)]));
+    casco.rotateZ(Math.PI / 2); const cm = MAT.wood.clone(); cm.side = THREE.DoubleSide; g.add(mk(casco, cm)); g.add(mk(new THREE.CylinderGeometry(.08, .1, 5, 8), MAT.wood, [0, 2, 0], [R(-.4, .4), 0, R(-.4, .4)]));
     addCol(x + 1.4, z, 1.2); addCol(x - 1.4, z, 1.2); addCol(x, z, 1.3); return 0;
   },
   vela(x, z, k, acc) { acc.push(['vela', x, z]); return 0; },
@@ -279,7 +279,12 @@ export function gerarCenario(R0) {
     { const p = curva.getPointAt(.9), tg = curva.getTangentAt(.9); out.npcs.push([p.x - tg.z * 2.4, p.z + tg.x * 2.4, Math.atan2(-tg.x, -tg.z)]); }
     out.dist = (x, z) => idx(x, z)[1];
     if (lado === 'agua' || B.agua != null) out.agua = B.agua ?? -.25;
-    if (lado === 'penhasco') abyssGlow(cx, -30, cz, 260, .25);
+    if (lado === 'penhasco') {
+      // mar de névoa lá embaixo: esconde o fundo do céu e some na neblina
+      const mar = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshBasicMaterial({ color: B.abismo || 0x0c0b10 }));
+      mar.rotation.x = -Math.PI / 2; mar.position.set(cx, Math.min(0, sub) - 16, cz); scene.add(mar);
+      abyssGlow(cx, Math.min(0, sub) - 15.5, cz, 260, .25);
+    }
   }
 
   // água (pântano, porto)

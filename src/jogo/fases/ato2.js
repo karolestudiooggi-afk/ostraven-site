@@ -56,7 +56,7 @@ export const RECEITAS = {
     ],
     abertura: 'Ouça, {voc}: nenhum pássaro canta aqui. Alguém está caçando.',
     textos: TX({ item: ['a fogueira', 'na fogueira'], objetivo: 'Acenda as fogueiras de vigia', aceso: 'Fogueira de vigia acesa', ultimo: 'A última fogueira arde', eco: 'Uma lança cai da árvore', abre: ['A paliçada se abre', 'O Caçador sente o cheiro da fumaça'], entrar: 'Entre na clareira do Caçador', paz: 'A floresta está em paz' }),
-    chefe: { id: 'cacador', nome: 'O Caçador Sem Rosto', curto: 'o Caçador Sem Rosto', modelo: { armadura: 'leatherDark', cor: 0x5a3a2a, trim: null, capa: 'cloakDark', corCapa: 0x4a1a10, capaLen: 1.3, elmo: 'hood', capuz: 'cloakDark', arma: 'spear', escala: 1.45, olho: 0xffaa40 },
+    chefe: { id: 'cacador', nome: 'O Caçador Sem Rosto', curto: 'o Caçador Sem Rosto', modelo: { armadura: 'leatherDark', cor: 0x2a221c, trim: null, capa: 'cloakDark', corCapa: 0x3a120c, capaLen: 1.3, elmo: 'hood', capuz: 'cloakDark', arma: 'spear', escala: 1.45, olho: 0xffaa40 },
       vida: 600, ritmo: .85, golpes: ['estocada', 'investida', 'combo', 'sumico', 'investida'], corrida: 3.4, passo: 2, postura: 95, rastro: 'feathers', penas: true, invoca: ['sombra', 'sombra'], fase2Txt: ['A floresta escurece', 'O Caçador chama as sombras'] },
   },
   8: {

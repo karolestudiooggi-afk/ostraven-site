@@ -169,7 +169,7 @@ function frame() {
 }
 step(4, 'Acendendo a última brasa…'); await tick();
 renderer.compile(scene, camera);
-if (location.search.includes('dbg')) window.__dbg = { THREE, scene, camera, G, IN, press, world, F, startGame, galeria: () => Promise.all([import('./chefes.js'), import('./fases/ato2.js'), import('./rig.js'), import('./estado.js')]), get game() { return G.game; }, set camYaw(v) { G.cam.yaw = v; } };
+if (location.search.includes('dbg')) window.__dbg = { THREE, scene, camera, G, IN, press, world, F, startGame, galeria: () => Promise.all([import('./chefes.js'), import('./fases/ato2.js'), import('./fases/ato3.js'), import('./rig.js'), import('./estado.js')]), get game() { return G.game; }, set camYaw(v) { G.cam.yaw = v; } };
 step(5, 'Pronto.'); window.__ostOK = true;
 const ld = $('#loader'); ld.classList.add('done'); setTimeout(() => ld.remove(), 1100);
 $('#start').hidden = false; $('#go').focus();

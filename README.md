@@ -1,6 +1,6 @@
-# Ostraven — A Vigília das Cinzas · site + demonstração jogável (10 fases)
+# Ostraven — A Vigília das Cinzas · site + demonstração jogável (15 fases)
 
-Site do estúdio Gralha Cinza com abertura cinematográfica em 3D (Three.js/WebGL), narração, lista de desejos salva em Postgres e uma **demonstração jogável no navegador com dez fases em dois atos e quatro portadores** (`/jogar`, `/jogar#fase-2` … `/jogar#fase-10`).
+Site do estúdio Gralha Cinza com abertura cinematográfica em 3D (Three.js/WebGL), narração, lista de desejos salva em Postgres e uma **demonstração jogável no navegador com quinze fases em três atos e quatro portadores** (`/jogar`, `/jogar#fase-2` … `/jogar#fase-15`).
 
 ## Estrutura
 
@@ -31,7 +31,7 @@ src/
     perigos.js               orbes de brasa, anel de fogo, chuva de cinzas
     efeitos.js               faíscas, penas, anéis de choque, marcas de aviso, colunas de fogo
     fisica.js · entrada.js · audio.js · hud.js · fluxo.js
-    fases/                   regras das fases 1 a 5 (um arquivo cada), a fabrica.js e as receitas por ato (ato2.js…) + lista e peças comuns
+    fases/                   regras das fases 1 a 5 (um arquivo cada), a fabrica.js e as receitas por ato (ato2.js, ato3.js) + lista e peças comuns
     chefes.js                chefes montados por receita: modelo (armadura, cores, elmo, arma, asas, auréola) + lista de golpes
   estilos/
     base.css · site.css · jogo.css
@@ -100,7 +100,7 @@ Aponte o domínio para a VPS e coloque um proxy na frente da porta 8080 (Nginx d
 
 ## A demonstração
 
-Abra `/jogar`, escolha o **portador** e a **fase** na tela inicial (tudo liberado). As fases ficam separadas por ato (abas na tela de escolha). Também dá para ir direto: `/jogar#fase-1` até `/jogar#fase-10`.
+Abra `/jogar`, escolha o **portador** e a **fase** na tela inicial (tudo liberado). As fases ficam separadas por ato (abas na tela de escolha). Também dá para ir direto: `/jogar#fase-1` até `/jogar#fase-15`.
 
 | Fase | Missão | Inimigos | Chefe |
 |---|---|---|---|
@@ -120,7 +120,17 @@ Abra `/jogar`, escolha o **portador** e a **fase** na tela inicial (tudo liberad
 | 9 · O Mosteiro do Silêncio | acender 3 lamparinas do claustro nevado | **Monges Gélidos** (orbes de gelo de longe), Ocos, Lanceiros, Escudeiro | **A Abadessa Cega** — quatro orbes de gelo, teleporte, pilares de gelo; com metade da vida o sino maior toca |
 | 10 · A Muralha Partida | subir a brecha em chamas e acender 3 faróis | **Cavaleiros da Muralha** (escudo: use o golpe forte), Lanceiros, Incendiários, Ocos | **O Senhor da Muralha** (fim do Ato II) — combo de espada, investida de escudo, golpe no chão e **salto** |
 
-As fases 6 em diante saem da fábrica de fases: cada uma é uma receita em `src/jogo/fases/ato2.js` (tipo de mapa — campo, trilha ou salão —, bioma e adereços, cores do céu e das luzes, inimigos pelo caminho, falas e o chefe). Para criar outra, copie uma receita, troque o que quiser e acrescente a fase em `src/jogo/fases/lista.js`.
+**Ato III — O Mar de Cinzas**
+
+| Fase | Missão | Inimigos | Chefe |
+|---|---|---|---|
+| 11 · O Porto Afundado | acender 3 lanternas do cais entre navios encalhados | **Arpoadores Afogados**, Afogados (sobem da água), Incendiário, Escudeiro, Cavaleiro Oco | **O Capitão Afogado** — combos rápidos, estocada, investida e anel de água fria |
+| 12 · O Deserto de Cinza | acender 3 fogueiras da caravana | Ocos que sobem da areia, Sombras, Lanceiros, Incendiário | **O Peregrino de Areia** — varrida, some na areia e volta pelas costas, colunas de areia, salto |
+| 13 · O Jardim de Vidro | acender 3 lâmpadas entre cristais | **Estilhaços** (rápidos e frágeis), Monges Gélidos, Escudeiro, Lanceiro | **A Jardineira de Vidro** — combo, quatro orbes, teleporte, pilares de vidro |
+| 14 · A Biblioteca Queimada | acender 3 candelabros entre estantes em chamas | **Copistas Queimados** (brasas de longe), Ocos, Sombra, Escudeiro | **O Escriba** — cinco orbes de fogo, teleporte, chuva de brasas |
+| 15 · A Torre do Relógio | subir a trilha em zigue-zague e acender 3 faróis | **Autômatos de Latão** (postura alta: use o golpe forte), Lanceiros, Incendiário | **O Relojoeiro** (fim do Ato III) — varrida, combo, salto, anel e feixes de luz |
+
+As fases 6 em diante saem da fábrica de fases: cada uma é uma receita em `src/jogo/fases/ato2.js`, ou `ato3.js` (tipo de mapa — campo, trilha ou salão —, bioma e adereços, cores do céu e das luzes, inimigos pelo caminho, falas e o chefe). Para criar outra, copie uma receita, troque o que quiser e acrescente a fase em `src/jogo/fases/lista.js`.
 
 ### Os portadores
 

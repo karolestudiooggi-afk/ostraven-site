@@ -64,6 +64,10 @@ export function registrarChefe(id, r) {
     blinkSfx: tele ? 'cast' : 'shriek', fase2Txt: r.fase2Txt, roar: c === 'dupla' ? 'shriek' : null, feathers: r.penas,
     model: () => modelo(r.modelo || {}),
   };
-  if (r.modelo && r.modelo.tipo === 'heroi') Object.defineProperty(KINDS[id], 'idle', { get: () => (G.heroi || HEROIS.ysolt).poses.guard });
+  if (r.modelo && r.modelo.tipo === 'heroi') {
+    // o Reflexo copia a guarda e o nome de quem você escolheu
+    Object.defineProperty(KINDS[id], 'idle', { get: () => (G.heroi || HEROIS.ysolt).poses.guard });
+    Object.defineProperty(KINDS[id], 'name', { get: () => `${r.nome} de ${(G.heroi || HEROIS.ysolt).curto}` });
+  }
   return id;
 }

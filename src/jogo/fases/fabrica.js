@@ -6,7 +6,7 @@ import { gerarCenario, poca } from '../../motor/cenarios/gerador.js';
 import { G } from '../estado.js';
 import { SFX } from '../audio.js';
 import { shake, showBanner, sparks } from '../efeitos.js';
-import { clampShapes } from '../fisica.js';
+import { clampShapes, insideShapes } from '../fisica.js';
 import { ativarChefe, spawnEnemy } from '../inimigos.js';
 import { registrarChefe } from '../chefes.js';
 import { hurtPlayer } from '../jogadora.js';
@@ -65,7 +65,15 @@ export function criarFase(R) {
       clampShapes(p, r, aberto ? C.tudo : C.antes);
     },
     // a câmera não atravessa muros nem paliçadas: fica dentro da área andável
-    camClamp(p) { clampShapes(p, .35, fight ? [C.arena] : (aberto ? C.tudo : C.antes)); },
+    // se o ponto ideal cair fora, ela chega mais perto pela mesma linha de visão (e sobe um pouco)
+    camClamp(p) {
+      const S = fight ? [C.arena] : (aberto ? C.tudo : C.antes), o = G.pl.pos;
+      if (insideShapes(p.x, p.z, S, .15)) return;
+      const dx = p.x - o.x, dz = p.z - o.z, L = Math.hypot(dx, dz) || 1; let lo = 0, hi = 1;
+      for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (insideShapes(o.x + dx * m, o.z + dz * m, S, .15)) lo = m; else hi = m; }
+      lo = Math.max(lo, Math.min(1, 1.7 / L)); // nunca cola na nuca: no mínimo 1,7 m atrás
+      p.x = o.x + dx * lo; p.z = o.z + dz * lo; p.y += (1 - lo) * .8;
+    },
     objective() {
       const b = G.boss;
       if (b.dead) return T.paz;

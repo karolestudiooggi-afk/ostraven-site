@@ -335,6 +335,7 @@ export function updateEnemy(e, dt) {
   e.st += dt; e.cd -= dt;
   // quem sumiu numa revoada sempre volta, mesmo se algo interromper o sumiço
   if (e.hidden && !e.dead && e.state !== 'vanish' && e.state !== 'submerged') { e.hidden = false; e.ghost = false; e.J.root.visible = true; e.dest = null; e.vfx = false; e.shrieked = false; }
+  if (e.invuln && e.state !== 'eclipse') { e.invuln = false; e.ecl = false; }
   const pl = G.pl, D = e.def, enr = e.boss && e.hp < e.maxHp / 2 ? 1.25 : 1, slowW = G.assist ? 1.35 : 1;
   let pose = D.idle, sn = 0;
   if (e.poiseMax) e.poise = Math.min(e.poiseMax, e.poise + dt * 3);
