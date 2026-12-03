@@ -1,6 +1,6 @@
 // Esqueleto articulado: juntas, IK de braços e poses
 import * as THREE from 'three';
-import { MAT, UP, V, addWeight, cloakGeo, crv, deform, glow, lathe, lerp, mk, sanitizeNormals, sstep, taperTube, v2 } from '../motor/util.js';
+import { MAT, R, hoodRim, UP, V, addWeight, cloakGeo, crv, deform, glow, lathe, lerp, mk, sanitizeNormals, sstep, taperTube, v2 } from '../motor/util.js';
 
 // ============================================================
 //  RIG ARTICULADO — corpo com juntas, braços por IK, poses
@@ -103,6 +103,29 @@ export function buildRig(o) {
     for (const s of [-1, 1]) { head.add(mk(new THREE.BoxGeometry(.05, .013, .012), MAT.void, [s * .036, .018, .134], [0, s * .34, 0], 1, false)); head.add(mk(new THREE.BoxGeometry(.044, .007, .01), eyeMat, [s * .036, .018, .137], [0, s * .34, 0], 1, false)); }
     head.add(mk(new THREE.TorusGeometry(.127, .008, 6, 36), T || D, [0, .04, 0], [Math.PI / 2, 0, 0], [1, 1.1, 1]));
     for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, c = mk(new THREE.ConeGeometry(.011, .07 + (i % 2) * .03, 6), T || D, [Math.sin(a) * .127, .07, Math.cos(a) * .14]); c.quaternion.setFromUnitVectors(UP, V(Math.sin(a) * .45, 1, Math.cos(a) * .45).normalize()); head.add(c); }
+  } else if (o.helm === 'crow') {
+    // capuz fundo e máscara de crânio de corvo com bico longo
+    const ps = Math.PI / 2 + .9, pl = Math.PI * 2 - 1.8, tl = Math.PI * .8;
+    head.add(mk(new THREE.SphereGeometry(.15, 32, 20, ps, pl, 0, tl), o.hood || MAT.robeDark, [0, .0, -.01], [.25, 0, 0], [1.05, 1.15, 1.25]));
+    head.add(hoodRim(.15, ps, pl, tl, [0, 0, -.01], [.25, 0, 0], [1.05, 1.15, 1.25], o.hood || MAT.robeDark, .013));
+    head.add(mk(new THREE.SphereGeometry(.11, 14, 10), MAT.void, [0, -.02, .0], [0, 0, 0], 1, false));
+    head.add(mk(new THREE.SphereGeometry(.075, 24, 16), MAT.bone, [0, -.01, .07], [0, 0, 0], [.9, 1, .8]));
+    const beak = new THREE.ConeGeometry(.045, .26, 14); beak.rotateX(Math.PI / 2); beak.translate(0, 0, .13);
+    head.add(mk(beak, MAT.bone, [0, -.035, .1], [.28, 0, 0], [1, .7, 1]));
+    for (const s2 of [-1, 1]) { head.add(mk(new THREE.SphereGeometry(.02, 10, 8), MAT.void, [s2 * .033, .012, .12], [0, 0, 0], [1.2, 1, .6], false)); head.add(mk(new THREE.SphereGeometry(.009, 8, 6), eyeMat, [s2 * .033, .012, .132], [0, 0, 0], 1, false)); }
+    // manto de penas nos ombros
+    const fg = new THREE.SphereGeometry(1, 8, 6); fg.translate(0, -1, 0); fg.scale(.026, .15, .007);
+    const fm = new THREE.InstancedMesh(fg, MAT.feather, 64), mt = new THREE.Matrix4(), q = new THREE.Quaternion(); let k = 0;
+    [[.47, .17, 20], [.42, .21, 22], [.36, .25, 22]].forEach(([y, r, n], ri) => { for (let i = 0; i < n; i++) { const a = -2.9 + i / (n - 1) * 5.8; if (Math.abs(a) < .45) continue; q.setFromEuler(new THREE.Euler(-(.35 + ri * .14), a, R(-.15, .15), 'YXZ')); mt.compose(V(Math.sin(a) * r, y, Math.cos(a) * r * .85), q, V(1, R(.85, 1.3), 1)); fm.setMatrixAt(k++, mt); } });
+    fm.count = k; torso.add(fm);
+  } else if (o.helm === 'veiled') {
+    // rei velado: coroa de espinhos dourada, véu negro sobre o rosto, olhos em brasa atrás do véu
+    head.add(mk(new THREE.SphereGeometry(.105, 24, 18), MAT.void, [0, .0, .0], [0, 0, 0], [1, 1.15, 1.05], false));
+    head.add(mk(new THREE.TorusGeometry(.115, .014, 8, 36), MAT.brass, [0, .1, 0], [Math.PI / 2, 0, 0], [1, 1.05, 1]));
+    for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2, h = .1 + (i % 2) * .08 + (i === 0 ? .06 : 0), c = mk(new THREE.ConeGeometry(.013, h, 6), MAT.brass, [Math.sin(a) * .115, .1 + h / 2, Math.cos(a) * .12]); c.quaternion.setFromUnitVectors(UP, V(Math.sin(a) * .22, 1, Math.cos(a) * .22).normalize()); head.add(c); }
+    const vg = cloakGeo({ w0: .118, w1: .2, top: .1, len: .5, arc: 3.0, trail: .02, folds: 9, su: 24, sv: 20 }); vg.rotateY(Math.PI);
+    head.add(mk(vg, o.veil || MAT.cloakDark, [0, 0, .005]));
+    for (const s2 of [-1, 1]) head.add(mk(new THREE.SphereGeometry(.012, 8, 6), eyeMat, [s2 * .034, .01, .138], [0, 0, 0], [1.4, .7, 1], false));
   } else {
     // elmo de Oco: bacinete aberto, rosto de caveira escura e olhos em brasa
     head.add(mk(lathe([[.105, -.12], [.118, -.05], [.124, .03], [.112, .1], [.07, .155], [0, .17]], 32, .55, Math.PI * 2 - 1.1), AD));
@@ -113,11 +136,22 @@ export function buildRig(o) {
   }
   // capa
   if (o.cloak) torso.add(down(mk(cloakGeo({ w0: .25, w1: o.cloakW || .58, top: 1.47, len: o.cloakLen || 1.43, arc: 1.82, trail: .26 }), o.cloak, [0, 0, -.02])));
-  // arma
-  const wpn = weaponGeo(o.weapon); torso.add(wpn); J.wpn = wpn;
-  root.traverse(m => { if (m.isMesh) { m.castShadow = true; } });
+  // arma (e, se houver, segunda lâmina, escudo ou orbe na mão livre)
+  const wpn = weaponGeo(o.weapon === 'twin' ? 'sword' : o.weapon); torso.add(wpn); J.wpn = wpn;
+  if (o.weapon === 'twin') { J.wpn2 = weaponGeo('sword'); torso.add(J.wpn2); }
+  if (o.shield) {
+    const sh = new THREE.Shape(); sh.moveTo(0, .34); sh.quadraticCurveTo(.25, .32, .26, .1); sh.quadraticCurveTo(.24, -.22, 0, -.42); sh.quadraticCurveTo(-.24, -.22, -.26, .1); sh.quadraticCurveTo(-.25, .32, 0, .34);
+    const sg = new THREE.ExtrudeGeometry(sh, { depth: .035, bevelEnabled: true, bevelThickness: .012, bevelSize: .015, bevelSegments: 2, curveSegments: 14 }); sg.translate(0, 0, -.02);
+    const shield = new THREE.Group(); shield.add(mk(sg, o.armor)); shield.add(mk(new THREE.SphereGeometry(.05, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), MAT.steelDark, [0, .02, .03], [Math.PI / 2, 0, 0]));
+    torso.add(shield); J.shield = shield;
+  }
+  if (o.orb) { const om = glow(0xff7a2a, 4); J.orbMat = om; J.orb = mk(new THREE.SphereGeometry(.07, 14, 10), om, [0, 0, 0], [0, 0, 0], 1, false); torso.add(J.orb); }
+  // aviso de golpe (losango vermelho acima da cabeça, visível na preparação do ataque)
+  const tellM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .18, .08).multiplyScalar(5), transparent: true, opacity: 0, depthWrite: false, fog: false });
+  J.tell = new THREE.Mesh(new THREE.OctahedronGeometry(.09, 0), tellM); J.tell.scale.set(1, 1.6, 1); J.tell.position.y = 2.25 * (o.scale || 1); J.tell.visible = false; root.add(J.tell);
   sanitizeNormals(root);
   J.reach = wpn.userData.reach * (o.scale || 1); J.scale = o.scale || 1;
+  root.traverse(m => { if (m.isMesh) m.castShadow = m !== J.tell; });
   return J;
 }
 
@@ -162,14 +196,33 @@ export const POSE = {
   bSweepB: P({ grip: V(-M * .4, .22, .3), blade: V(-M * .9, .05, .45), ty: -M * .8, tx: .1 }),
   bSlamA: P({ grip: V(0, .95, -.08), blade: V(0, .3, -.95), tx: -.35 }),
   bSlamB: P({ grip: V(0, -.1, .6), blade: V(0, -.85, .5), tx: .6, crouch: .2 }),
+  // escudeiro
+  sGuard: P({ grip: V(M * .3, -.12, .15), blade: V(M * .2, -.4, .9), off: V(-M * .1, .3, .38) }),
+  // incendiário (orbe na mão livre)
+  fIdle: P({ grip: V(M * .3, -.18, .12), blade: V(M * .25, -.5, .82), off: V(-M * .28, .0, .25) }),
+  fWind: P({ grip: V(M * .3, -.1, .1), blade: V(M * .25, -.5, .82), off: V(-M * .3, .72, -.22), ty: -M * .35, tx: -.12 }),
+  fThrow: P({ grip: V(M * .3, -.12, .14), blade: V(M * .25, -.5, .82), off: V(-M * .08, .42, .62), ty: M * .3, tx: .2 }),
+  // corva da forca (duas lâminas)
+  cIdle: P({ grip: V(M * .3, .05, .3), blade: V(M * .2, .2, .95), off: V(-M * .3, .05, .3), offBlade: V(-M * .2, .2, .95), crouch: .06 }),
+  cAa: P({ grip: V(M * .45, .4, .0), blade: V(M * .8, .35, -.45), off: V(-M * .2, .35, .25), offBlade: V(M * .7, .3, -.4), ty: M * .55, crouch: .08 }),
+  cAb: P({ grip: V(-M * .35, .2, .38), blade: V(-M * .85, .0, .5), off: V(-M * .45, .25, .15), offBlade: V(-M * .9, .1, .3), ty: -M * .6, crouch: .1 }),
+  cBa: P({ grip: V(-M * .3, .45, .1), blade: V(-M * .7, .45, -.3), off: V(-M * .45, .3, .0), offBlade: V(-M * .8, .3, -.3), ty: -M * .5 }),
+  cBb: P({ grip: V(M * .35, .1, .4), blade: V(M * .8, -.1, .55), off: V(M * .1, .15, .45), offBlade: V(M * .7, -.1, .6), ty: M * .55, crouch: .1 }),
+  cDashA: P({ grip: V(M * .3, .2, -.2), blade: V(M * .1, .1, .99), off: V(-M * .3, .2, -.2), offBlade: V(-M * .1, .1, .99), tx: .35, crouch: .25 }),
+  cDashB: P({ grip: V(M * .14, .25, .62), blade: V(0, .05, 1), off: V(-M * .14, .25, .62), offBlade: V(0, .05, 1), tx: .3, crouch: .12 }),
+  // rei velado (montante enorme)
+  kIdle: P({ grip: V(M * .06, .02, .38), blade: V(M * .1, .3, .95) }),
+  kThrustA: P({ grip: V(M * .2, .18, -.1), blade: V(0, .05, 1), ty: M * .3, tx: .1, crouch: .14 }),
+  kThrustB: P({ grip: V(0, .2, .62), blade: V(0, 0, 1), ty: -M * .1, tx: .25, crouch: .08 }),
 };
 export function mixPose(a, b, k, out = P({})) {
   out.grip.lerpVectors(a.grip, b.grip, k); out.blade.lerpVectors(a.blade, b.blade, k).normalize();
+  out.offBlade = (a.offBlade || b.offBlade) ? V().lerpVectors(a.offBlade || a.blade, b.offBlade || b.blade, k).normalize() : null;
   out.off = (a.off || b.off) ? V().lerpVectors(a.off || a.grip.clone().addScaledVector(a.blade, -.12), b.off || b.grip.clone().addScaledVector(b.blade, -.12), k) : null;
   for (const key of ['tx', 'ty', 'tz', 'hip', 'crouch']) out[key] = lerp(a[key], b[key], k);
   return out;
 }
-export const _q = new THREE.Quaternion(), _poleM = V(M * .9, -.6, -.5).normalize(), _poleO = V(-M * .9, -.6, -.5).normalize();
+export const _shOff = V(0, .02, .07), _orbOff = V(0, .07, .04), _q = new THREE.Quaternion(), _poleM = V(M * .9, -.6, -.5).normalize(), _poleO = V(-M * .9, -.6, -.5).normalize();
 export function applyPose(J, pose, loco, t) {
   // tronco
   J.torso.rotation.set(pose.tx + loco.lean, pose.ty, pose.tz + loco.sway);
@@ -180,6 +233,9 @@ export function applyPose(J, pose, loco, t) {
   J.wpn.position.copy(pose.grip); J.wpn.quaternion.setFromUnitVectors(UP, pose.blade);
   const offT = pose.off || V().copy(pose.grip).addScaledVector(pose.blade, -.12);
   solveArm(J.shO, J.elO, offT, _poleO);
+  if (J.wpn2) { J.wpn2.position.copy(offT); J.wpn2.quaternion.setFromUnitVectors(UP, pose.offBlade || pose.blade); }
+  if (J.shield) { J.shield.position.copy(offT).add(_shOff); J.shield.rotation.set(-.1, -M * .25, 0); }
+  if (J.orb) J.orb.position.copy(offT).add(_orbOff);
   // pernas
   J.thL.rotation.x = loco.thL - pose.crouch * 1.4; J.thR.rotation.x = loco.thR - pose.crouch * 1.4;
   J.knL.rotation.x = loco.knL + pose.crouch * 2.6; J.knR.rotation.x = loco.knR + pose.crouch * 2.6;

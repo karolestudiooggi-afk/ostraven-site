@@ -15,17 +15,18 @@ float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
             mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm3(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p*=2.02;a*=.5;}return s;}`;
 
-export const SKY_U = { uTime: { value: 0 }, uFlash: { value: 0 }, uMoon: { value: MOON_DIR.clone() } };
+export const SKY_U = { uTime: { value: 0 }, uFlash: { value: 0 }, uEclipse: { value: 0 }, uMoon: { value: MOON_DIR.clone() } };
 export function skyMaterial(simple = false) {
   return new THREE.ShaderMaterial({
     uniforms: SKY_U, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.); gl_Position = p.xyww; }`,
     fragmentShader: NOISE_GLSL + `
-    varying vec3 vDir; uniform float uTime, uFlash; uniform vec3 uMoon;
+    varying vec3 vDir; uniform float uTime, uFlash, uEclipse; uniform vec3 uMoon;
     void main(){
       vec3 d = normalize(vDir); float h = d.y; float md = max(dot(d, uMoon), 0.);
       vec3 col = mix(vec3(.045,.05,.064), vec3(.004,.005,.008), smoothstep(-.05,.6,h));
-      col += vec3(.28,.05,.035) * pow(md, 10.) * .7 * smoothstep(.45,-.05,h);
+      col += vec3(.28,.05,.035) * pow(md, 10.) * (.7 + uEclipse*1.6) * smoothstep(.45,-.05,h);
+      col = mix(col, col*vec3(1.5,.55,.5) + vec3(.03,.0,.0)*smoothstep(.5,-.1,h), uEclipse);
       col += vec3(.6,.55,.52) * pow(md, 400.) * .7 + vec3(.3,.09,.06) * pow(md, 60.) * .3;
       ${simple ? '' : `
       vec2 cp = d.xz / (max(h,0.)+.22);
@@ -39,7 +40,7 @@ export function skyMaterial(simple = false) {
         float disc = smoothstep(1., .975, r);
         float surf = .72 + .3*fbm3(vec3(q*2.6,1.)) - .22*smoothstep(.55,.35,fbm3(vec3(q*5.,4.)));
         float k = abs(fbm3(vec3(q*1.7,9.)) - .5); float crack = smoothstep(.022,.0,k) * smoothstep(1.,.6,r);
-        vec3 moon = vec3(1.,.94,.86) * surf * 1.5 * (.55 + .45*sqrt(max(0.,1.-r*r)));
+        vec3 moon = mix(vec3(1.,.94,.86), vec3(1.,.22,.12), uEclipse) * surf * (1.5 + uEclipse*.8) * (.55 + .45*sqrt(max(0.,1.-r*r)));
         moon = mix(moon, vec3(7.,1.1,.45), crack);
         col = mix(col, moon, disc * (1.-cl*.55));
       }
@@ -80,6 +81,7 @@ export const COLLIDERS = [];
 export let CLEAR = [];
 export const inClear = (x, z, pad = 0) => CLEAR.some(([cx, cz, cr]) => Math.hypot(x - cx, z - cz) < cr + pad);
 export const addCol = (x, z, r) => COLLIDERS.push({ x, z, r });
+export const setClear = c => { CLEAR = c; };
 
 export function brazier(x, y, z, withLight = true, lit = true, tag = '') {
   const g = new THREE.Group(); g.position.set(x, y, z);
@@ -131,7 +133,8 @@ export function pillar(x, z, h, broken = true) {
   const m = mk(geo, MAT.stone, [x, 0, z], [R(-.04, .04), R(0, 6), R(-.04, .04)]); scene.add(m); addCol(x, z, .82); return m;
 }
 
-export function gothicArch() {
+export function gothicArch(o = {}) {
+  const AX = o.x ?? 0, AZ = o.z ?? -7, AS = o.s ?? 1, ARY = o.ry ?? 0, extras = o.extras ?? (o.x === undefined && o.z === undefined);
   const s = new THREE.Shape(); const W = 3.3, H0 = 6.2, AP = 10.2;
   s.moveTo(-W, 0); s.lineTo(-W, H0); s.quadraticCurveTo(-W, AP - 1.2, 0, AP); s.quadraticCurveTo(W, AP - 1.2, W, H0); s.lineTo(W, 0); s.lineTo(-W, 0);
   const hole = new THREE.Path(); const w = 2.15, h0 = 5.5, ap = 8.4;
@@ -140,10 +143,12 @@ export function gothicArch() {
   const geo = new THREE.ExtrudeGeometry(s, { depth: 1.3, bevelEnabled: true, bevelThickness: .08, bevelSize: .08, bevelSegments: 2, curveSegments: 24 });
   geo.translate(0, 0, -.65);
   const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * .22, uv.getY(i) * .22);
-  const m = mk(geo, MAT.stone, [0, 0, -7]); scene.add(m);
-  for (const sx of [-1, 1]) for (const dz of [-.45, .45]) addCol(sx * 2.72, -7 + dz, .62);
-  // pedras de topo quebradas e corrente pendurada
-  for (let i = 0; i < 7; i++) scene.add(mk(new THREE.BoxGeometry(R(.4, .9), R(.3, .6), 1.4), MAT.stone, [R(-3, 3), R(9.4, 10.1) - Math.abs(i - 3) * .35, -7], [0, 0, R(-.3, .3)]));
+  const m = mk(geo, MAT.stone, [AX, 0, AZ], [0, ARY, 0], AS); scene.add(m);
+  const cr = Math.cos(ARY), sr = Math.sin(ARY);
+  for (const sx of [-1, 1]) for (const dz of [-.45, .45]) { const lx = sx * 2.72 * AS, lz = dz * AS; addCol(AX + lx * cr + lz * sr, AZ - lx * sr + lz * cr, .62 * AS); }
+  for (let i = 0; i < 7; i++) { const lx = R(-3, 3) * AS; scene.add(mk(new THREE.BoxGeometry(R(.4, .9) * AS, R(.3, .6) * AS, 1.4 * AS), MAT.stone, [AX + lx * cr, (R(9.4, 10.1) - Math.abs(i - 3) * .35) * AS, AZ - lx * sr], [0, ARY, R(-.3, .3)])); }
+  if (!extras) return m;
+  // corrente pendurada
   const chain = []; for (let i = 0; i < 26; i++) chain.push(V(1.2 + Math.sin(i * .2) * .05, 8.0 - i * .16, -6.9));
   const links = new THREE.InstancedMesh(new THREE.TorusGeometry(.06, .016, 6, 12), MAT.steelDark, chain.length);
   const q = new THREE.Quaternion(), mt = new THREE.Matrix4();
@@ -155,6 +160,17 @@ export function gothicArch() {
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; cage.add(mk(new THREE.CylinderGeometry(.012, .012, .75, 4), MAT.steelDark, [Math.sin(a) * .34, .33, Math.cos(a) * .34])); }
   cage.add(mk(new THREE.CylinderGeometry(.36, .36, .04, 16), MAT.steelDark, [0, -.04, 0]));
   scene.add(cage); world.update.push(t => { cage.rotation.y = Math.sin(t * .4) * .25; cage.rotation.z = Math.sin(t * .7) * .03; });
+}
+
+export function hangingCage(x, y, z, k = 1) {
+  const cage = new THREE.Group(); cage.position.set(x, y, z); cage.scale.setScalar(k);
+  cage.add(mk(lathe([[.0, .9], [.3, .85], [.36, .7]], 16, 0), MAT.steelDark));
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; cage.add(mk(new THREE.CylinderGeometry(.012, .012, .75, 4), MAT.steelDark, [Math.sin(a) * .34, .33, Math.cos(a) * .34])); }
+  cage.add(mk(new THREE.CylinderGeometry(.36, .36, .04, 16), MAT.steelDark, [0, -.04, 0]));
+  const links = []; for (let i = 0; i < 10; i++) links.push(mk(new THREE.TorusGeometry(.05, .014, 6, 10), MAT.steelDark, [0, .95 + i * .13, 0], [0, i % 2 ? Math.PI / 2 : 0, 0], [1, 1.5, 1]));
+  links.forEach(l => cage.add(l));
+  const ph = R(0, 6); scene.add(cage); world.update.push(t => { cage.rotation.z = Math.sin(t * .9 + ph) * .06; cage.rotation.y = Math.sin(t * .4 + ph) * .3; });
+  return cage;
 }
 
 export function dais() {
@@ -241,8 +257,8 @@ export function mountains() {
   ring(115, 3, 20, new THREE.Color(0x0b0d12), new THREE.Color(0x10131a), 4);
 }
 
-export function castle() {
-  const g = new THREE.Group(); g.position.set(-44, 0, -98);
+export function castle(o = {}) {
+  const g = new THREE.Group(); g.position.set(o.x ?? -44, o.y ?? 0, o.z ?? -98); g.scale.setScalar(o.s ?? 1);
   const dark = new THREE.MeshBasicMaterial({ color: 0x07080b, fog: false });
   const cliff = new THREE.Mesh(new THREE.ConeGeometry(16, 24, 7), dark); cliff.position.y = 4; g.add(cliff);
   const spire = (x, z, h, w) => {
@@ -255,7 +271,7 @@ export function castle() {
   scene.add(g);
 }
 
-export function giant() {
+export function giant(o = {}) {
   const g = new THREE.Group();
   const dark = new THREE.ShaderMaterial({
     uniforms: { uFlash: SKY_U.uFlash, uTime: WIND.uTime, uRim: { value: new THREE.Color(0x46506a) } }, fog: false, side: THREE.DoubleSide,
@@ -285,14 +301,15 @@ export function giant() {
   const sw = new THREE.Mesh(new THREE.BoxGeometry(.045, .62, .012), dark); sw.position.set(0, .31, .36); g.add(sw);
   const gd = new THREE.Mesh(new THREE.BoxGeometry(.2, .02, .02), dark); gd.position.set(0, .62, .36); g.add(gd);
   for (const s of [-1, 1]) { const hnd = new THREE.Mesh(new THREE.SphereGeometry(.04, 12, 8), dark); hnd.position.set(s * .03, .68, .36); g.add(hnd); const arm = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, .32, 8), dark); arm.position.set(s * .14, .78, .22); arm.rotation.set(.9, 0, s * .5); g.add(arm); }
-  g.position.set(42, -18, -135); g.rotation.y = -.32; g.scale.setScalar(64); scene.add(g); world.giant = g;
+  g.position.set(o.x ?? 42, o.y ?? -18, o.z ?? -135); g.rotation.y = o.ry ?? -.32; g.scale.setScalar(o.s ?? 64); scene.add(g); world.giant = g;
 }
 
-export function particles() {
+export function particles(o = {}) {
   const n = isMobile ? 650 : 1500, pos = new Float32Array(n * 3), seed = new Float32Array(n);
   for (let i = 0; i < n; i++) {
-    const near = rnd() < .5; const a = R(0, 6.28), r = near ? R(0, 4.5) : R(3, 16);
-    pos[i * 3] = Math.sin(a) * r; pos[i * 3 + 1] = R(0, 1.5); pos[i * 3 + 2] = Math.cos(a) * r - 1; seed[i] = rnd();
+    if (o.box) { const [x0, x1, z0, z1] = o.box; pos[i * 3] = R(x0, x1); pos[i * 3 + 1] = R(0, 1.5); pos[i * 3 + 2] = R(z0, z1); }
+    else { const near = rnd() < .5; const a = R(0, 6.28), r = near ? R(0, 4.5) : R(3, 16); pos[i * 3] = Math.sin(a) * r; pos[i * 3 + 1] = R(0, 1.5); pos[i * 3 + 2] = Math.cos(a) * r - 1; }
+    seed[i] = rnd();
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
   world.emberMat = new THREE.ShaderMaterial({
@@ -309,7 +326,8 @@ export function particles() {
   scene.add(new THREE.Points(g, world.emberMat));
 
   const m = isMobile ? 900 : 2200, ap = new Float32Array(m * 3), as = new Float32Array(m);
-  for (let i = 0; i < m; i++) { ap[i * 3] = R(-25, 25); ap[i * 3 + 1] = R(0, 18); ap[i * 3 + 2] = R(-25, 20); as[i] = rnd(); }
+  const ab = o.box ? [o.box[0] - 6, o.box[1] + 6, o.box[2] - 6, o.box[3] + 6] : [-25, 25, -25, 20];
+  for (let i = 0; i < m; i++) { ap[i * 3] = R(ab[0], ab[1]); ap[i * 3 + 1] = R(0, 18); ap[i * 3 + 2] = R(ab[2], ab[3]); as[i] = rnd(); }
   const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.BufferAttribute(ap, 3)); ag.setAttribute('aSeed', new THREE.BufferAttribute(as, 1));
   world.ashMat = new THREE.ShaderMaterial({
     uniforms: { uTime: WIND.uTime, uSize: { value: 40 } }, transparent: true, depthWrite: false,
@@ -321,7 +339,7 @@ export function particles() {
   scene.add(new THREE.Points(ag, world.ashMat));
 }
 
-export function fogCards() {
+export function fogCards(o = {}) {
   const tex = canvasTex(256, 128, (g, w, h) => {
     const img = g.createImageData(w, h), d = img.data;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -330,10 +348,11 @@ export function fogCards() {
     }
     g.putImageData(img, 0, 0);
   });
-  const mat = new THREE.MeshBasicMaterial({ map: tex, color: 0x3a4253, transparent: true, opacity: .1, depthWrite: false, fog: false });
-  for (let i = 0; i < (isMobile ? 12 : 20); i++) {
-    const a = R(0, 6.28), r = R(4, 26); const m = new THREE.Mesh(new THREE.PlaneGeometry(R(9, 15), R(2.5, 4)), mat.clone());
-    m.position.set(Math.sin(a) * r, R(.6, 1.6), Math.cos(a) * r - 2); m.userData = { sp: R(.1, .3), base: m.position.clone(), o: R(.05, .11) }; m.material.opacity = m.userData.o;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, color: o.color ?? 0x3a4253, transparent: true, opacity: .1, depthWrite: false, fog: false });
+  for (let i = 0; i < (o.n ?? (isMobile ? 12 : 20)); i++) {
+    const a = R(0, 6.28), r = R(4, 26); const m = new THREE.Mesh(new THREE.PlaneGeometry(R(9, 15) * (o.k ?? 1), R(2.5, 4) * (o.k ?? 1)), mat.clone());
+    if (o.box) m.position.set(R(o.box[0], o.box[1]), R(o.y0 ?? .6, o.y1 ?? 1.6), R(o.box[2], o.box[3]));
+    else m.position.set(Math.sin(a) * r, R(.6, 1.6), Math.cos(a) * r - 2); m.userData = { sp: R(.1, .3), base: m.position.clone(), o: R(.05, .11) }; m.material.opacity = m.userData.o;
     m.renderOrder = 2; scene.add(m); world.fogCards.push(m);
   }
 }
@@ -376,7 +395,10 @@ export function buildWorld(opt = {}) {
   particles(); fogCards(); lightBeams();
 }
 
+// cada fase pode trocar o relevo (GROUND.fn); sem troca vale o Campo dos Juramentos
+export const GROUND = { fn: null };
 export function groundY(x, z) {
+  if (GROUND.fn) return GROUND.fn(x, z);
   const r = Math.hypot(x, z);
   if (r < 3.72) return .4;
   if (r < 4.38) return .2;

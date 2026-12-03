@@ -1,6 +1,6 @@
-# Ostraven — A Vigília das Cinzas · site + Fase 1 jogável
+# Ostraven — A Vigília das Cinzas · site + demonstração jogável (3 fases)
 
-Site do estúdio Gralha Cinza com abertura cinematográfica em 3D (Three.js/WebGL), narração, lista de desejos salva em Postgres e a **Fase 1 jogável no navegador** (`/jogar`).
+Site do estúdio Gralha Cinza com abertura cinematográfica em 3D (Three.js/WebGL), narração, lista de desejos salva em Postgres e uma **demonstração jogável no navegador com três fases** (`/jogar`, `/jogar#fase-2`, `/jogar#fase-3`).
 
 ## Estrutura
 
@@ -8,24 +8,32 @@ Projeto **Vite** multipágina, com módulos JavaScript separados por responsabil
 
 ```
 index.html                 ← página do site (só a estrutura HTML)
-jogar/index.html           ← página da Fase 1 (servida em /jogar)
+jogar/index.html           ← página do jogo (servida em /jogar; a fase vem do #fase-N)
 src/
   motor/                   ← código 3D compartilhado pelo site e pelo jogo
     util.js                  ruído, texturas procedurais, geometria e materiais
     cena.js                  a cena Three.js
     mundo.js                 céu, lua, ruínas, fogo, névoa, partículas, colisões, relevo
+    cenarios/                cenários das fases 2 e 3 (ponte sobre o abismo, cidadela alagada) e peças comuns
     personagens.js           os quatro portadores (modelos procedurais)
     render.js                renderizador, reflexos e pós-processamento cinematográfico
   site/
     main.js                  abertura, câmera guiada pela rolagem, narração e som
     ui.js                    menu do celular, animações dos cartões e lista de desejos
   jogo/
-    rig.js                   esqueleto articulado, IK dos braços e poses de combate
-    main.js                  lógica da Fase 1: jogadora, IA, combate, braseiros, chefe, HUD, sons
+    main.js                  carrega a fase pedida, luzes, câmera e o laço principal
+    estado.js                estado compartilhado e utilidades
+    rig.js                   esqueleto articulado, IK dos braços, elmos, armas e poses
+    jogadora.js              Dama Ysolt: movimento, golpes, esquiva, defesa, cura, morte
+    inimigos.js              tipos de inimigo, ataques e a máquina de estados (chefes incluídos)
+    perigos.js               orbes de brasa, anel de fogo, chuva de cinzas
+    efeitos.js               faíscas, penas, anéis de choque, marcas de aviso, colunas de fogo
+    fisica.js · entrada.js · audio.js · hud.js · fluxo.js
+    fases/                   uma pasta de regras por fase (campo, ponte, cidadela) + lista e peças comuns
   estilos/
     base.css · site.css · jogo.css
 public/                    ← arquivos copiados como estão (narração, og.jpg, favicon)
-api/                       ← API Node: lista de desejos e tempos da Fase 1
+api/                       ← API Node: lista de desejos e tempos de conclusão de cada fase
 db/init.sql                ← tabelas do Postgres
 deploy/
   web.Dockerfile             compila com Vite e serve com Nginx
@@ -35,7 +43,7 @@ vite.config.js · package.json
 .env.production            ← endereço público (imagem de prévia)
 ```
 
-O build gera arquivos com hash no nome (`/assets/three-…js`, `/assets/motor-…js` etc.). O Three.js e o motor ficam em arquivos próprios, baixados uma vez e reaproveitados entre o site e o jogo.
+O build gera arquivos com hash no nome (`/assets/three-…js`, `/assets/motor-…js` etc.). O Three.js e o motor ficam em arquivos próprios, baixados uma vez e reaproveitados entre o site e o jogo. Cada fase é um arquivo separado, baixado só quando é jogada.
 
 ## Desenvolvimento
 
@@ -87,9 +95,15 @@ O container `web` compila o site sozinho (Node + Vite) e serve só o resultado c
 ### Com domínio e HTTPS
 Aponte o domínio para a VPS e coloque um proxy na frente da porta 8080 (Nginx da VPS com Certbot, Caddy, Traefik etc.). Depois troque `VITE_SITE_URL` em `.env.production` pelo domínio novo e rode `docker compose up -d --build`.
 
-## A Fase 1
+## A demonstração
 
-Missão: acender os três braseiros do Campo dos Juramentos e derrotar o Carcereiro do Arco.
+Abra `/jogar` e escolha a fase na tela inicial (todas liberadas). Também dá para ir direto: `/jogar#fase-1`, `/jogar#fase-2`, `/jogar#fase-3`.
+
+| Fase | Missão | Inimigos | Chefe |
+|---|---|---|---|
+| 1 · O Campo dos Juramentos | acender 3 braseiros para abrir o Arco | Ocos | **O Carcereiro do Arco** — varrida, golpe no chão com onda de choque, fúria abaixo de metade da vida |
+| 2 · A Ponte dos Enforcados | acender os braseiros dos 2 bastiões para erguer a grade do portão | Ocos, **Escudeiros** (aparam golpe leve de frente; golpe forte quebra o escudo), **Incendiários** (atiram orbes de brasa de longe), Cavaleiro Oco | **A Corva da Forca** — duas lâminas, investida, some em penas e reaparece pelas costas (grito e marca no chão avisam) |
+| 3 · A Cidadela Afogada | acender 3 braseiros da nave para abrir as portas do trono | todos os anteriores + **afogados** que sobem da água (bolhas avisam) | **Valdrek, o Rei Velado** — varrida, estocada em investida, golpe no chão com **anel de fogo** (role através dele); com metade da vida a lua sangra, ele chama dois afogados e faz **chover cinzas** (círculos no chão viram colunas de fogo) |
 
 | Ação | Teclado/mouse | Controle | Celular |
 |---|---|---|---|
@@ -101,8 +115,14 @@ Missão: acender os três braseiros do Campo dos Juramentos e derrotar o Carcere
 | Curar (brasa) | R | X | botão |
 | Acender braseiro | E | A | botão contextual |
 | Mirar no inimigo | Q | R3 | botão |
+| Mostrar/esconder teclas | H | Select | — |
 
-Mecânicas: fôlego (ataques, esquivas e defesa gastam), 3 brasas de cura recarregadas nos braseiros, braseiros viram ponto de retorno, a névoa fica mais densa a cada queda e recua a cada braseiro aceso, chefe com postura que quebra e fúria abaixo de metade da vida.
+**Para quem está começando:**
+- Todo inimigo mostra um **losango vermelho** sobre a cabeça enquanto prepara o golpe: é a hora de rolar.
+- **Modo assistido** (tela inicial ou pausa, vale na hora): metade do dano, golpes inimigos mais lentos, esquiva mais generosa, fôlego volta mais rápido, 5 frascos de cura e mira automática no chefe.
+- Depois de uma queda, o chefe volta ao centro da arena e espera você se aproximar.
+
+Mecânicas: fôlego (ataques, esquivas e defesa gastam), brasas de cura recarregadas nos braseiros, braseiros viram ponto de retorno, a névoa fica mais densa a cada queda e recua a cada braseiro aceso, chefes com postura que quebra. O melhor tempo de cada fase fica salvo no navegador e o servidor registra as conclusões (`POST /api/fase`).
 
 ## Editar
 

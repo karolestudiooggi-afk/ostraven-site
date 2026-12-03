@@ -13,3 +13,14 @@ CREATE TABLE IF NOT EXISTS fase1_conclusoes (
   mortes      integer     NOT NULL CHECK (mortes BETWEEN 0 AND 9999),
   criado_em   timestamptz NOT NULL DEFAULT now()
 );
+
+-- Conclusões de qualquer fase da demonstração (a API também cria esta tabela ao subir).
+CREATE TABLE IF NOT EXISTS fase_conclusoes (
+  id          bigserial PRIMARY KEY,
+  fase        smallint    NOT NULL CHECK (fase BETWEEN 1 AND 9),
+  tempo_seg   integer     NOT NULL CHECK (tempo_seg BETWEEN 10 AND 86400),
+  mortes      integer     NOT NULL CHECK (mortes BETWEEN 0 AND 9999),
+  assistido   boolean     NOT NULL DEFAULT false,
+  criado_em   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS fase_conclusoes_fase_tempo ON fase_conclusoes (fase, tempo_seg);
