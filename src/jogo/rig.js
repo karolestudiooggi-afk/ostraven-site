@@ -216,6 +216,13 @@ export function buildRig(o) {
     const fm = new THREE.InstancedMesh(fg, MAT.feather, 64), mt = new THREE.Matrix4(), q = new THREE.Quaternion(); let k = 0;
     [[.47, .17, 20], [.42, .21, 22], [.36, .25, 22]].forEach(([y, r, n], ri) => { for (let i = 0; i < n; i++) { const a = -2.9 + i / (n - 1) * 5.8; if (Math.abs(a) < .45) continue; q.setFromEuler(new THREE.Euler(-(.35 + ri * .14), a, R(-.15, .15), 'YXZ')); mt.compose(V(Math.sin(a) * r, y, Math.cos(a) * r * .85), q, V(1, R(.85, 1.3), 1)); fm.setMatrixAt(k++, mt); } });
     fm.count = k; torso.add(fm);
+  } else if (o.helm === 'hood') {
+    // capuz fundo sem rosto: só o escuro e dois pontos de brasa
+    const ps = Math.PI / 2 + .9, pl = Math.PI * 2 - 1.8, tl = Math.PI * .8;
+    head.add(mk(new THREE.SphereGeometry(.15, 32, 20, ps, pl, 0, tl), o.hood || MAT.robeDark, [0, .0, -.01], [.25, 0, 0], [1.05, 1.15, 1.25]));
+    head.add(hoodRim(.15, ps, pl, tl, [0, 0, -.01], [.25, 0, 0], [1.05, 1.15, 1.25], o.hood || MAT.robeDark, .013));
+    head.add(mk(new THREE.SphereGeometry(.11, 14, 10), MAT.void, [0, -.02, .0], [0, 0, 0], 1, false));
+    for (const s2 of [-1, 1]) head.add(mk(new THREE.SphereGeometry(.011, 8, 6), eyeMat, [s2 * .034, 0, .104], [0, 0, 0], [1.3, .75, 1], false));
   } else if (o.helm === 'veiled') {
     // rei velado: coroa de espinhos dourada, véu negro sobre o rosto, olhos em brasa atrás do véu
     head.add(mk(new THREE.SphereGeometry(.105, 24, 18), MAT.void, [0, .0, .0], [0, 0, 0], [1, 1.15, 1.05], false));

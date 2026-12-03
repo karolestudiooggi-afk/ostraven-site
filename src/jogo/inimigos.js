@@ -13,7 +13,7 @@ import { M, P, POSE, applyPose, buildRig, mixPose } from './rig.js';
 import { modeloArauto, modeloBispo } from './modelos.js';
 
 // ---------- materiais extras (depois de buildMaterials) ----------
-const mats = {};
+export const mats = {};
 export function prepMats() {
   const ds = m => { const c = m.clone(); c.side = THREE.DoubleSide; return c; };
   mats.rustDS = ds(MAT.rust); mats.darkDS = ds(MAT.steelDark); mats.leatherDS = ds(MAT.leatherDark); mats.boneDS = ds(MAT.bone);
@@ -22,7 +22,7 @@ export function prepMats() {
 }
 
 // ---------- ataques ----------
-const A = o => Object.assign({ wind: .6, strike: .2, act: [.03, .15], rec: .8, dmg: 18, range: 2, arc: 1.6, lunge: 2, min: 0, w: 1, cool: 0 }, o);
+export const A = o => Object.assign({ wind: .6, strike: .2, act: [.03, .15], rec: .8, dmg: 18, range: 2, arc: 1.6, lunge: 2, min: 0, w: 1, cool: 0 }, o);
 const SQ = { // escudeiro
   bashA: P({ grip: V(M * .32, -.1, .0), blade: V(M * .2, -.4, .9), off: V(-M * .24, .28, .08), ty: -M * .45, tx: -.1 }),
   bashB: P({ grip: V(M * .3, -.12, .15), blade: V(M * .2, -.4, .9), off: V(-M * .02, .32, .64), ty: M * .25, tx: .25, crouch: .05 }),
@@ -84,6 +84,26 @@ export const KINDS = {
     rig: () => ({ armor: MAT.steelDark, armorDS: mats.darkDS, dark: MAT.steelDark, trim: MAT.brass, cloak: MAT.cloakDark, cloakLen: 1.15, helm: 'hollow', horns: true, weapon: 'greatsword', scale: 1.2, detail: 1, eye: 0xff3a10, eyeK: 4.2, spikes: true, pauldron: 1.1 }) },
   lanceiro: { nome: 'Lanceiro Ossudo', hp: 55, r: .38, idle: POSE.lIdle, aggro: 9.5, leash: 16, walk: 1.7, run: 3.1, engage: 2.35, eyeK: 3.6, atks: [L_THR, L_DOUBLE],
     rig: () => ({ armor: MAT.bone, armorDS: mats.boneDS, dark: MAT.steelDark, trim: null, cloak: MAT.robeDark, cloakLen: 1.0, cloakW: .42, helm: 'hollow', weapon: 'spear', detail: 0, eye: 0x9affc0, eyeK: 3.6 }) },
+  afogado: { nome: 'Afogado', hp: 70, r: .4, idle: POSE.eIdle, aggro: 8, leash: 15, walk: 1.3, run: 2.4, engage: 1.65, eyeK: 3.4, atks: [OCO],
+    rig: () => ({ armor: MAT.leatherDark, armorDS: mats.leatherDS, dark: MAT.steelDark, trim: null, cloak: MAT.robeDark, cloakLen: 1.1, cloakW: .45, helm: 'hollow', weapon: 'sword', detail: 0, eye: 0x7affc0, eyeK: 3.4 }) },
+  minerador: { nome: 'Minerador', hp: 85, r: .45, idle: POSE.bIdle, aggro: 9, leash: 16, walk: 1.35, run: 2.4, engage: 2.2, eyeK: 3.6, atks: [EH, A({ wind: .7, strike: .22, act: [.04, .18], rec: .9, dmg: 20, range: 2.5, arc: 2.4, lunge: 1.6, a: POSE.bSweepA, b: POSE.bSweepB })],
+    rig: () => ({ armor: MAT.rust, armorDS: mats.rustDS, dark: MAT.steelDark, trim: null, cloak: null, helm: 'hollow', weapon: 'axe', scale: 1.06, detail: 0, eye: 0xffa040, eyeK: 3.6 }) },
+  gelido: { nome: 'Monge Gélido', hp: 50, r: .4, idle: POSE.fIdle, ranged: { min: 4.2, max: 9.5 }, aggro: 12, leash: 18, walk: 1.6, run: 2.3, engage: 1.6, eyeK: 3.8, atks: [F_THROW, F_STAB], projCor: 0x8fdcff,
+    rig: () => ({ armor: MAT.robe, armorDS: MAT.robe, dark: MAT.steelDark, trim: null, cloak: MAT.robeDark, cloakLen: 1.25, cloakW: .5, helm: 'hollow', weapon: 'sword', orb: true, orbColor: 0x8fdcff, detail: 0, eye: 0x8fdcff, eyeK: 3.8 }) },
+  sombra: { nome: 'Sombra', hp: 60, r: .4, idle: POSE.eIdle, aggro: 9.5, leash: 16, walk: 1.8, run: 3.4, engage: 1.65, eyeK: 4, atks: [A({ ...OCO, wind: .5, dmg: 20 })],
+    rig: () => ({ armor: MAT.steelDark, armorDS: mats.darkDS, dark: MAT.void, trim: null, cloak: MAT.cloakDark, cloakLen: 1.2, cloakW: .5, helm: 'hollow', weapon: 'sword', detail: 0, eye: 0xb06aff, eyeK: 4 }) },
+  cavaleiro: { nome: 'Cavaleiro da Muralha', hp: 170, r: .5, scale: 1.12, idle: POSE.sGuard, shield: true, poiseMax: 60, aggro: 9, leash: 18, walk: 1.3, run: 2.4, engage: 1.8, eyeK: 4, turn: 3.6, atks: [S_BASH, S_THRUST, E1],
+    rig: () => ({ armor: MAT.steel, armorDS: MAT.steelDS, dark: MAT.steelDark, trim: MAT.brass, cloak: MAT.cloak, cloakLen: 1.1, helm: 'hollow', crown: true, weapon: 'sword', shield: true, scale: 1.12, detail: 1, eye: 0xff5a2a, eyeK: 4 }) },
+  arpoador: { nome: 'Arpoador Afogado', hp: 60, r: .38, idle: POSE.lIdle, aggro: 9.5, leash: 16, walk: 1.6, run: 2.9, engage: 2.35, eyeK: 3.6, atks: [L_THR, L_DOUBLE],
+    rig: () => ({ armor: MAT.leatherDark, armorDS: mats.leatherDS, dark: MAT.steelDark, trim: null, cloak: MAT.robeDark, cloakLen: 1.05, cloakW: .42, helm: 'hollow', weapon: 'spear', detail: 0, eye: 0x7affd8, eyeK: 3.6 }) },
+  estilhaco: { nome: 'Estilhaço', hp: 75, r: .4, idle: POSE.eIdle, aggro: 9.5, leash: 16, walk: 1.7, run: 3.2, engage: 1.65, eyeK: 4.2, atks: [A({ ...OCO, wind: .48, dmg: 20 }), A({ ...OCO, wind: .7, dmg: 26, arc: 2.4, a: POSE.slash1a, b: POSE.slash1b })],
+    rig: () => ({ armor: MAT.porcelain, armorDS: MAT.porcelain, dark: MAT.steelDark, trim: null, cloak: null, helm: 'hollow', weapon: 'sword', detail: 0, eye: 0x8ae8ff, eyeK: 4.2 }) },
+  copista: { nome: 'Copista Queimado', hp: 48, r: .4, idle: POSE.fIdle, ranged: { min: 4.2, max: 9.5 }, aggro: 12, leash: 18, walk: 1.6, run: 2.3, engage: 1.6, eyeK: 3.8, atks: [F_THROW, F_STAB], projCor: 0xffb040,
+    rig: () => ({ armor: MAT.robeDark, armorDS: MAT.robeDark, dark: MAT.steelDark, trim: MAT.brass, cloak: MAT.robeDark, cloakLen: 1.3, cloakW: .5, helm: 'hollow', weapon: 'sword', orb: true, orbColor: 0xffb040, detail: 0, eye: 0xffc060, eyeK: 3.8 }) },
+  automato: { nome: 'Autômato de Latão', hp: 150, r: .5, scale: 1.15, idle: POSE.bIdle, poiseMax: 80, aggro: 8.5, leash: 18, walk: 1.15, run: 2.0, engage: 2.2, eyeK: 4.4, turn: 3, atks: [EH, A({ wind: .8, strike: .22, act: [.04, .18], rec: .9, dmg: 24, range: 2.6, arc: 2.4, lunge: 1.4, a: POSE.bSweepA, b: POSE.bSweepB })],
+    rig: () => ({ armor: MAT.brass, armorDS: MAT.brass, dark: MAT.steelDark, trim: MAT.steelDark, cloak: null, helm: 'hollow', weapon: 'axe', scale: 1.15, detail: 1, eye: 0xffd070, eyeK: 4.4, pauldron: 1.1 }) },
+  juramentado: { nome: 'Juramentado Caído', hp: 210, r: .5, scale: 1.18, idle: POSE.guard, poiseMax: 70, aggro: 10, leash: 22, walk: 1.5, run: 2.7, engage: 2.2, eyeK: 4.4, atks: [E1, EH],
+    rig: () => ({ armor: MAT.steel, armorDS: MAT.steelDS, dark: MAT.steelDark, trim: MAT.brass, cloak: MAT.cloak, cloakLen: 1.2, tabard: true, helm: 'knight', weapon: 'greatsword', scale: 1.18, detail: 1, eye: 0xb06aff, eyeK: 4.4 }) },
   carcereiro: { boss: true, name: 'O Carcereiro do Arco', hp: 480, r: .75, idle: POSE.bIdle, poiseMax: 100, aggro: 40, leash: 99, walk: 1.6, run: 2.15, engage: 2.9, eyeK: 5, atks: [B_SWEEP, B_SLAM], enter: 'walk',
     rig: () => ({ armor: MAT.steelDark, armorDS: mats.darkDS, dark: MAT.steelDark, trim: MAT.brass, cloak: MAT.cloakDark, cloakLen: 1.25, helm: 'hollow', horns: true, crown: true, weapon: 'axe', scale: 1.55, detail: 1, eye: 0xff2a10, eyeK: 5, spikes: true, pauldron: 1.25 }) },
   corva: { boss: true, name: 'A Corva da Forca', hp: 420, r: .5, idle: POSE.cIdle, poiseMax: 80, aggro: 40, leash: 99, walk: 2.1, run: 4.3, engage: 2.0, eyeK: 6, turn: 7, atks: [C1, CD, CV], enter: 'drop', feathers: true, ambush: C_AMB, roar: 'shriek',
@@ -313,6 +333,8 @@ function enterState(e, dt) {
 export function updateEnemy(e, dt) {
   if (e.gone) return;
   e.st += dt; e.cd -= dt;
+  // quem sumiu numa revoada sempre volta, mesmo se algo interromper o sumiço
+  if (e.hidden && !e.dead && e.state !== 'vanish' && e.state !== 'submerged') { e.hidden = false; e.ghost = false; e.J.root.visible = true; e.dest = null; e.vfx = false; e.shrieked = false; }
   const pl = G.pl, D = e.def, enr = e.boss && e.hp < e.maxHp / 2 ? 1.25 : 1, slowW = G.assist ? 1.35 : 1;
   let pose = D.idle, sn = 0;
   if (e.poiseMax) e.poise = Math.min(e.poiseMax, e.poise + dt * 3);
@@ -371,13 +393,13 @@ export function updateEnemy(e, dt) {
       moveEnt(e, Math.sin(e.yaw) * v * dt, Math.cos(e.yaw) * v * dt);
       if (a.dash && Math.random() < dt * 40) { if (a.trail === 'luz') sparks(V(e.pos.x, e.pos.y + 1, e.pos.z), 2, 1.2, 1, .6); else if (a.trail === 'feathers') feathers(V(e.pos.x, e.pos.y + 1, e.pos.z), 2, 1, .3); else sparks(V(e.pos.x, e.pos.y + .3, e.pos.z), 2, 1.5); }
       if (!a.noHit && !e.hitDone && e.st > a.act[0] && e.st < a.act[1] && inArc(e, pl, a.range, a.arc)) { e.hitDone = true; hurtPlayer(a.dmg, e, { heavy: e.boss || a.heavy }); }
-      if (a.proj && !e.fired && e.st >= a.act[0]) { e.fired = true; fireball(e, e.J.orb.getWorldPosition(V()), { dmg: a.dmg }); }
+      if (a.proj && !e.fired && e.st >= a.act[0]) { e.fired = true; fireball(e, e.J.orb.getWorldPosition(V()), { dmg: a.dmg, color: D.projCor }); }
       if (a.shock && !e.shocked && e.st > a.act[0]) {
         e.shocked = true; const r = a.ipd || 2.4;
         const ip = V(e.pos.x + Math.sin(e.yaw) * r, 0, e.pos.z + Math.cos(e.yaw) * r); ip.y = surfY(ip.x, ip.z) + .05;
         shockRing(ip); SFX.slam(); shake(.6); sparks(V(ip.x, ip.y + .1, ip.z), 30, 4.5, 0, .8);
         if (!pl.inv && Math.hypot(pl.pos.x - ip.x, pl.pos.z - ip.z) < 2.6 && !e.hitDone) { e.hitDone = true; hurtPlayer(16, { pos: ip }, { heavy: true }); }
-        if (a.ring) fireRing(ip.x, ip.z, { speed: 6.5, max: 13, dmg: 22 });
+        if (a.ring) fireRing(ip.x, ip.z, { speed: 6.5, max: 13, dmg: 22, pal: D.ringPal });
       }
       if (e.st > a.strike) setE(e, 'recover');
       break;

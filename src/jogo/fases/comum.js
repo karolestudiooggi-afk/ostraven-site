@@ -9,10 +9,10 @@ import { showBanner, sparks, talk } from '../efeitos.js';
 import { HEROIS } from '../herois.js';
 
 // braseiro que a jogadora pode acender (ou usar para descansar)
-export function usavelBraseiro(b, onLight) {
+export function usavelBraseiro(b, onLight, nome = ['o braseiro', 'no braseiro']) {
   return {
     x: b.x, z: b.z, r: 2.1, b,
-    label: () => b.lit ? 'Descansar no braseiro' : 'Acender o braseiro',
+    label: () => b.lit ? `Descansar ${nome[1]}` : `Acender ${nome[0]}`,
     short: () => b.lit ? 'Descansar' : 'Acender',
     act() {
       const pl = G.pl;

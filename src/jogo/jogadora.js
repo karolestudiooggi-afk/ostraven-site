@@ -186,7 +186,10 @@ export function hurtPlayer(dmg, from, o = {}) {
   if (G.assist) dmg *= .5;
   const blocked = !o.unblockable && p.state === 'move' && p.blocking && Math.abs(angDiff(p.yaw, facing(p, from))) < 1.4;
   const kb = V(p.pos.x - from.pos.x, 0, p.pos.z - from.pos.z); if (kb.lengthSq() < 1e-6) kb.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw)); kb.normalize();
-  if (blocked) {
+  if (o.leve) {
+    // veneno, brasa no chão: dói sem derrubar
+    p.hp -= dmg; G.hurtK = Math.max(G.hurtK, .45); SFX.step && SFX.step();
+  } else if (blocked) {
     p.stam -= dmg * H().block; p.stamDelay = .9; SFX.block(); sparks(V(p.pos.x - kb.x * .4, p.pos.y + 1.25, p.pos.z - kb.z * .4), 16, 3.5, .8); hitstop(.05); shake(.15);
     if (p.stam < 0) { p.stam = 0; p.hp -= dmg * .45; setP('hurt', { hurtT: .75, kb: kb.multiplyScalar(3) }); showBanner('Guarda quebrada', '', true, 1.2); }
     else { p.hp -= dmg * .1; moveEnt(p, kb.x * .25, kb.z * .25); }

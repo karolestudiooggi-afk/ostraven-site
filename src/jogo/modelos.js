@@ -6,9 +6,9 @@ import { M, Y0, buildRig, down, segGeo } from './rig.js';
 const absG = (m) => { const g = new THREE.Group(); g.position.y = -Y0; g.add(m); return g; };
 
 // O Bispo Ossário: batina longa, casula roxa, costelas à mostra, máscara de osso e mitra alta
-export function modeloBispo() {
-  const J = buildRig({ bare: true, weapon: 'bonestaff', detail: 1, scale: 1.5, eye: 0xb06aff, eyeK: 5 });
-  const { hips, torso, head } = J, purple = MAT.cloakDark;
+export function modeloBispo(o = {}) {
+  const J = buildRig({ bare: true, weapon: o.arma || 'bonestaff', detail: 1, scale: o.escala || 1.5, eye: o.olho || 0xb06aff, eyeK: 5 });
+  const { hips, torso, head } = J, purple = o.casula || MAT.cloakDark;
   for (const s of [-1, 1]) {
     const th = J[s < 0 ? 'thR' : 'thL'], kn = J[s < 0 ? 'knR' : 'knL'];
     th.add(mk(segGeo(.44, [[.07, 0], [.072, 1]]), MAT.robeDark)); kn.add(mk(segGeo(.42, [[.06, 0], [.055, 1]]), MAT.robeDark));
@@ -52,20 +52,24 @@ export function modeloBispo() {
 }
 
 // O Arauto da Lua: cavaleiro de armadura clara, asas de lâminas douradas e uma auréola acesa
-export function modeloArauto() {
-  const J = buildRig({ armor: MAT.steel, armorDS: MAT.steelDS, dark: MAT.steelDark, trim: MAT.brass, cloak: MAT.seer, cloakLen: 1.3, tabard: true, helm: 'knight', weapon: 'spear', detail: 1, scale: 1.6, eye: 0xffe6a0, eyeK: 6, pauldron: 1.12 });
-  const { torso, head } = J, gold = glow(0xffd88a, 2.2);
+export function asas(J, cor = 0xffd88a, mat = MAT.brass) {
+  const { torso } = J, gold = glow(cor, 2.2);
   for (const s of [-1, 1]) {
     const wing = new THREE.Group(); wing.position.set(s * .1, .36, -.2); torso.add(wing);
     for (let i = 0; i < 7; i++) {
       const len = .55 + i * .11, a = -.2 + i * .2, blade = new THREE.Group(); blade.rotation.set(-.35 - i * .04, s * (.5 + i * .06), s * (-1.15 + a));
-      const g = new THREE.BoxGeometry(.05, len, .012); g.translate(0, len / 2, 0); blade.add(mk(g, MAT.brass));
+      const g = new THREE.BoxGeometry(.05, len, .012); g.translate(0, len / 2, 0); blade.add(mk(g, mat));
       const e2 = new THREE.BoxGeometry(.012, len * .9, .014); e2.translate(.03, len * .48, 0); blade.add(mk(e2, gold, [0, 0, 0], [0, 0, 0], 1, false));
       wing.add(blade);
     }
     J.ticks.push(t => { wing.rotation.y = s * (.08 + Math.sin(t * 1.3) * .06); wing.rotation.z = s * Math.sin(t * .9) * .04; });
   }
-  const halo = mk(new THREE.TorusGeometry(.2, .012, 8, 40), glow(0xffe2a0, 5), [0, .1, -.16], [0, 0, 0], 1, false); head.add(halo);
+}
+export function aureola(J, cor = 0xffe2a0) {
+  const halo = mk(new THREE.TorusGeometry(.2, .012, 8, 40), glow(cor, 5), [0, .1, -.16], [0, 0, 0], 1, false); J.head.add(halo);
   J.ticks.push(t => { halo.rotation.z = t * .5; });
-  J.finish(); return J;
+}
+export function modeloArauto() {
+  const J = buildRig({ armor: MAT.steel, armorDS: MAT.steelDS, dark: MAT.steelDark, trim: MAT.brass, cloak: MAT.seer, cloakLen: 1.3, tabard: true, helm: 'knight', weapon: 'spear', detail: 1, scale: 1.6, eye: 0xffe6a0, eyeK: 6, pauldron: 1.12 });
+  asas(J); aureola(J); J.finish(); return J;
 }

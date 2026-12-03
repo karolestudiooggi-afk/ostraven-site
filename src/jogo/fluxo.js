@@ -3,7 +3,7 @@ import { G, $, pref } from './estado.js';
 import { SFX, initAudio, music, resumeAudio, setSound, soundOn, suspendAudio } from './audio.js';
 import { hooks, lockPointer } from './entrada.js';
 import { showBanner } from './efeitos.js';
-import { FASES } from './fases/lista.js';
+import { ATOS, FASES } from './fases/lista.js';
 import { HEROIS, ORDEM } from './herois.js';
 import { trocarHeroi } from './jogadora.js';
 import { refazerNPCs } from './fases/comum.js';
@@ -66,10 +66,34 @@ export function setupScreens(info) {
   document.title = `Ostraven — ${info.titulo}: ${info.nome}`;
   $('#st-fase').textContent = info.titulo; $('#st-nome').textContent = info.nome; $('#st-desc').textContent = `${info.nome}. ${f.desc}`;
   $('#st-dica').textContent = f.dica || '';
-  // lista de fases (todas liberadas)
+  // lista de fases (todas liberadas), separadas por ato
   const list = $('#fases'); list.replaceChildren();
+  const abas = document.createElement('div'); abas.className = 'atos'; abas.setAttribute('role', 'tablist'); list.before(abas);
+  let atoVisto = info.ato || 1;
+  const mostrarAto = n => {
+    atoVisto = n;
+    abas.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(+b.dataset.n === n)));
+    list.querySelectorAll('.fase').forEach(b => { b.hidden = +b.dataset.ato !== n; });
+    const t = ATOS.find(a => a.n === n); list.setAttribute('aria-label', `${t.nome}: ${t.titulo}`);
+  };
+  for (const a of ATOS) {
+    const b = document.createElement('button'); b.type = 'button'; b.role = 'tab'; b.dataset.n = a.n;
+    b.innerHTML = `<b>${a.nome}</b><span></span>`; b.querySelector('span').textContent = a.titulo;
+    b.addEventListener('click', () => mostrarAto(a.n)); abas.append(b);
+  }
+  // controle: para cima/baixo escolhe a fase (o ato acompanha); A entra nela
+  let escolhida = info.id;
+  G.escolherFase = d => {
+    const i = FASES.findIndex(x => x.id === escolhida), x = FASES[(i + d + FASES.length) % FASES.length]; escolhida = x.id;
+    if (x.ato !== atoVisto) mostrarAto(x.ato);
+    list.querySelectorAll('.fase').forEach(b => b.classList.toggle('pad', +b.dataset.id === escolhida));
+    const b = list.querySelector(`.fase[data-id="${escolhida}"]`); if (b) b.scrollIntoView({ block: 'nearest' });
+    return x;
+  };
+  G.faseEscolhida = () => escolhida;
+  G.trocarAto = d => { const i = ATOS.findIndex(a => a.n === atoVisto); mostrarAto(ATOS[(i + d + ATOS.length) % ATOS.length].n); };
   for (const x of FASES) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'fase' + (x.id === info.id ? ' cur' : '');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'fase' + (x.id === info.id ? ' cur' : ''); b.dataset.ato = x.ato; b.dataset.id = x.id;
     const best = pref.get(bestKey(x.id), null);
     b.innerHTML = `<span class="n">${x.titulo}</span><span class="t"></span><span class="r"></span>`;
     b.querySelector('.t').textContent = x.nome; b.querySelector('.r').textContent = best ? `melhor tempo ${fmt(best)}` : x.resumo;
@@ -77,9 +101,10 @@ export function setupScreens(info) {
     b.addEventListener('click', () => { if (x.id === info.id) startGame(); else irPara(x.id); });
     list.append(b);
   }
+  mostrarAto(atoVisto);
   // pausa: atalhos para as fases
   const pf = $('#p-fases'); pf.replaceChildren();
-  for (const x of FASES) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost sm'; b.textContent = x.titulo; if (x.id === info.id) b.disabled = true; b.addEventListener('click', () => irPara(x.id)); pf.append(b); }
+  for (const x of FASES) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost sm'; b.textContent = String(x.id); b.title = `${x.titulo}: ${x.nome}`; b.setAttribute('aria-label', b.title); if (x.id === info.id) b.disabled = true; b.addEventListener('click', () => irPara(x.id)); pf.append(b); }
   document.querySelectorAll('.assist-btn').forEach(b => b.addEventListener('click', () => setAssist(!G.assist)));
   setAssist(!!pref.get('assistido', false));
   setHelp(!!pref.get('ajuda', true));
@@ -97,7 +122,8 @@ export function setupScreens(info) {
   // controle nas telas: A/Menu confirma, LB/RB ou direcional troca o portador, Y modo assistido, B volta
   hooks.menu = a => {
     if (G.game === 'menu' && !$('#start').hidden) {
-      if (a === 'ok' || a === 'start') startGame();
+      if (a === 'ok' || a === 'start') { if (G.faseEscolhida() !== info.id) irPara(G.faseEscolhida()); else startGame(); }
+      else if (a === 'up' || a === 'down') G.escolherFase(a === 'down' ? 1 : -1);
       else if (a === 'left' || a === 'right') { const i = ORDEM.indexOf(G.heroi.id), n = ORDEM.length; escolherHeroi(ORDEM[(i + (a === 'right' ? 1 : n - 1)) % n]); }
       else if (a === 'assist') setAssist(!G.assist);
       else if (a === 'lt' || a === 'rt') setBrilho(pref.get('brilho', 1) + (a === 'rt' ? .1 : -.1));
@@ -140,7 +166,9 @@ async function showEnd() {
   const secs = G.tEnd - G.tStart, ultima = f.id === FASES[FASES.length - 1].id;
   $('#e-h1').textContent = f.fim[0]; $('#e-h2').textContent = f.fim[1];
   $('#e-time').textContent = fmt(secs); $('#e-deaths').textContent = pl.deaths; $('#e-kills').textContent = pl.kills;
-  $('#e-msg').textContent = ultima ? 'Você chegou ao fim da demonstração de Ostraven. A vigília continua no jogo completo — entre na lista para saber quando ele abrir.' : `A estrada segue: ${FASES.find(x => x.id === f.id + 1).nome}.`;
+  const prox = FASES.find(x => x.id === f.id + 1), novoAto = prox && prox.ato !== info.ato ? ATOS.find(a => a.n === prox.ato) : null;
+  $('#e-msg').textContent = ultima ? 'Você chegou ao fim da demonstração de Ostraven, por enquanto. Novos atos estão a caminho — entre na lista para saber quando eles abrirem.'
+    : novoAto ? `Começa o ${novoAto.nome}: ${novoAto.titulo}. Próxima fase: ${prox.nome}.` : `A estrada segue: ${prox.nome}.`;
   const nx = $('#next'); nx.hidden = ultima; if (!ultima) nx.textContent = `Próxima fase`;
   const best = pref.get(bestKey(f.id), null);
   if (!best || secs < best) pref.set(bestKey(f.id), Math.round(secs));

@@ -58,7 +58,7 @@ function explode(p, i) { sparks(p.m.position, 22, 3.2, 0, 1.2); shockRing(p.m.po
 // anel de fogo que se expande a partir do golpe: role através dele
 export function fireRing(x, z, o = {}) {
   const y = surfY(x, z) - .05;
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.5, 96, 1, true), fireBandMat());
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.5, 96, 1, true), fireBandMat(o.pal));
   m.geometry.translate(0, .75, 0); m.position.set(x, y, z); m.renderOrder = 6; scene.add(m);
   RINGS.push({ m, x, z, r: .6, spd: (o.speed || 6.5) * (G.assist ? .8 : 1), max: o.max || 13, dmg: o.dmg || 22, hit: false, t: 0 });
   SFX.ring();
