@@ -88,6 +88,21 @@ export function setupScreens(info) {
   $('#restart').addEventListener('click', restart); $('#again').addEventListener('click', restart);
   $('#next').addEventListener('click', () => irPara(info.id + 1));
   hooks.pause = pause; hooks.resume = resume; hooks.help = () => setHelp(!$('#ajuda').classList.contains('on'));
+  // controle nas telas: A/Menu confirma, LB/RB ou direcional troca o portador, Y modo assistido, B volta
+  hooks.menu = a => {
+    if (G.game === 'menu' && !$('#start').hidden) {
+      if (a === 'ok' || a === 'start') startGame();
+      else if (a === 'left' || a === 'right') { const i = ORDEM.indexOf(G.heroi.id), n = ORDEM.length; escolherHeroi(ORDEM[(i + (a === 'right' ? 1 : n - 1)) % n]); }
+      else if (a === 'assist') setAssist(!G.assist);
+    } else if (G.game === 'pause') {
+      if (a === 'ok' || a === 'start' || a === 'back') resume();
+      else if (a === 'assist') setAssist(!G.assist);
+      else if (a === 'help') setHelp(!$('#ajuda').classList.contains('on'));
+    } else if (G.game === 'end') {
+      if (a === 'ok' || a === 'start') { const nx = $('#next'); if (!nx.hidden) nx.click(); else location.reload(); }
+      else if (a === 'assist') location.reload();
+    }
+  };
 }
 
 export function startGame() {

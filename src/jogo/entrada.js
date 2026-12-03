@@ -5,7 +5,7 @@ export const IN = { mx: 0, mz: 0, run: false, blk: false, block: false, tx: 0, t
 const buf = { atk: -9, hvy: -9, dge: -9, heal: -9, use: -9, lock: -9 };
 export const press = k => { buf[k] = G.now; };
 export const take = k => { if (G.now - buf[k] < .3) { buf[k] = -9; return true; } return false; };
-export const hooks = { pause: () => { }, resume: () => { }, help: () => { } };
+export const hooks = { pause: () => { }, resume: () => { }, help: () => { }, menu: () => { } };
 
 const keys = new Set();
 const KEYMAP = { Space: 'dge', KeyF: 'hvy', KeyK: 'hvy', KeyJ: 'atk', KeyR: 'heal', KeyE: 'use', KeyQ: 'lock', Tab: 'lock' };
@@ -65,25 +65,51 @@ export function initInput(cv) {
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => tb.addEventListener(ev, () => { IN.tblock = false; tb.classList.remove('down'); }));
 }
 
-// controle (layout padrão do navegador)
+// controle (layout padrão do navegador; nomes do Xbox): 0 A · 1 B · 2 X · 3 Y · 4 LB · 5 RB · 6 LT · 7 RT
+// 8 View · 9 Menu · 10 L3 · 11 R3 · 12-15 direcional (cima, baixo, esquerda, direita)
 const padPrev = [];
-function readPad() {
+let gpNow = null, stickNav = 0, padSprint = false;
+// usar o controle troca as dicas da tela para os botões do Xbox; mexer no teclado/mouse troca de volta
+function setPad(on) { if (G.pad === on) return; G.pad = on; document.documentElement.classList.toggle('pad', on); }
+addEventListener('keydown', () => setPad(false), true);
+addEventListener('mousedown', () => setPad(false), true);
+// vibração (só nos controles que aceitam)
+export function rumble(strong, weak = strong, ms = 120) {
+  const gp = gpNow; if (!gp || !G.pad) return;
+  try { const a = gp.vibrationActuator; if (a && a.playEffect) a.playEffect('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) }); } catch (e) { }
+}
+// lido em todo quadro, inclusive fora do jogo (telas de escolha, pausa e fim)
+export function readPad(dt = .016) {
   const pads = navigator.getGamepads ? navigator.getGamepads() : []; let gp = null;
   for (const p of pads) if (p && p.connected) { gp = p; break; }
-  IN.pmx = IN.pmz = 0; IN.pblock = false; if (!gp) return;
+  gpNow = gp; IN.pmx = IN.pmz = 0; IN.pblock = false; if (!gp) return;
   const dz = v => Math.abs(v) < .18 ? 0 : v;
-  IN.pmx = dz(gp.axes[0]); IN.pmz = -dz(gp.axes[1]);
-  G.cam.yaw -= dz(gp.axes[2] || 0) * .045; G.cam.pitch = pitch(G.cam.pitch + dz(gp.axes[3] || 0) * .03);
   const bt = i => gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > .5);
-  const edge = (i, k) => { const b = bt(i); if (b && !padPrev[i]) press(k); padPrev[i] = b; };
-  edge(5, 'atk'); edge(7, 'hvy'); edge(1, 'dge'); edge(2, 'heal'); edge(0, 'use'); edge(11, 'lock'); edge(3, 'use');
-  const st = bt(9); if (st && !padPrev[9]) hooks.pause(); padPrev[9] = st;
-  const sel = bt(8); if (sel && !padPrev[8]) hooks.help(); padPrev[8] = sel;
-  IN.pblock = bt(4);
+  const down = i => { const b = bt(i), e = b && !padPrev[i]; padPrev[i] = b; return e; };
+  const ax = gp.axes.map(dz);
+  if (ax.some(v => v) || gp.buttons.some(b => b && b.pressed)) setPad(true);
+  if (G.game === 'play') {
+    IN.pmx = ax[0] || 0; IN.pmz = -(ax[1] || 0);
+    const k = dt * 60; G.cam.yaw -= (ax[2] || 0) * .045 * k; G.cam.pitch = Math.min(.95, Math.max(-.15, G.cam.pitch + (ax[3] || 0) * .03 * k));
+    if (down(5)) press('atk'); if (down(7)) press('hvy'); if (down(1)) press('dge'); if (down(2)) press('heal');
+    if (down(0)) press('use'); if (down(3)) press('use'); if (down(11)) press('lock');
+    if (down(10)) padSprint = !padSprint;                // L3 liga/desliga a corrida
+    if (Math.hypot(IN.pmx, IN.pmz) < .2) padSprint = false;
+    IN.padRun = padSprint;
+    if (down(9)) hooks.pause(); if (down(8)) hooks.help();
+    IN.pblock = bt(4) || bt(6);                          // LB (ou LT) defende
+    return;
+  }
+  // fora do jogo: navegação das telas
+  stickNav -= dt; const sx = ax[0] || 0;
+  const nav = a => hooks.menu(a);
+  if (down(0)) nav('ok'); if (down(9)) nav('start'); if (down(1)) nav('back'); if (down(3)) nav('assist'); if (down(8)) nav('help');
+  if (down(4) || down(14)) nav('left'); if (down(5) || down(15)) nav('right');
+  if (Math.abs(sx) > .6 && stickNav <= 0) { nav(sx > 0 ? 'right' : 'left'); stickNav = .32; } else if (Math.abs(sx) < .3) stickNav = 0;
+  for (const i of [2, 6, 7, 10, 11, 12, 13]) down(i);
 }
 
 export function gatherInput() {
-  readPad();
   let mx = 0, mz = 0;
   if (keys.has('KeyW') || keys.has('ArrowUp')) mz += 1; if (keys.has('KeyS') || keys.has('ArrowDown')) mz -= 1;
   if (keys.has('KeyD')) mx += 1; if (keys.has('KeyA')) mx -= 1;
@@ -91,6 +117,6 @@ export function gatherInput() {
   mx += IN.tx + IN.pmx; mz += IN.tz + IN.pmz;
   const L = Math.hypot(mx, mz); if (L > 1) { mx /= L; mz /= L; }
   IN.mx = mx; IN.mz = mz;
-  IN.run = keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(IN.pmx, IN.pmz) > .93 || Math.hypot(IN.tx, IN.tz) > .97;
+  IN.run = keys.has('ShiftLeft') || keys.has('ShiftRight') || IN.padRun || Math.hypot(IN.pmx, IN.pmz) > .93 || Math.hypot(IN.tx, IN.tz) > .97;
   IN.blk = IN.block || keys.has('KeyL') || IN.tblock || IN.pblock;
 }

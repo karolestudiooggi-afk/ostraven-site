@@ -129,7 +129,9 @@ A tela inicial mostra cada um em 3D, com ficha (história, atributos, arma, golp
 | Curar (brasa) | R | X | botão |
 | Acender braseiro | E | A | botão contextual |
 | Mirar no inimigo | Q | R3 | botão |
-| Mostrar/esconder teclas | H | Select | — |
+| Mostrar/esconder teclas | H | View | — |
+
+No controle (Xbox ou compatível) tudo funciona sem mouse: na escolha, **LB/RB** ou o direcional trocam o portador, **A** começa e **Y** liga o modo assistido; na pausa, **A** ou **Menu** voltam ao jogo; no fim, **A** vai para a próxima fase. **L3** liga a corrida, **LT** também defende, e o controle vibra nos golpes. As dicas da tela passam a mostrar os botões do controle assim que ele é usado.
 
 **Para quem está começando:**
 - Todo inimigo mostra um **losango vermelho** sobre a cabeça enquanto prepara o golpe: é a hora de rolar.

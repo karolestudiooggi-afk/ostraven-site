@@ -6,7 +6,7 @@ import { MOON_DIR, SKY_U, groundY, skyPalette, world } from '../motor/mundo.js';
 import { criarAmbiente, criarPos, criarRenderer } from '../motor/render.js';
 import { G, $, dist, easeIO, enemiesAlive, turnTo, facing, pref } from './estado.js';
 import { drum, music } from './audio.js';
-import { IN, gatherInput, initInput, press, take } from './entrada.js';
+import { IN, gatherInput, initInput, press, readPad, take } from './entrada.js';
 import { initFx, updateFx } from './efeitos.js';
 import { criarJogadora, respawn, softTarget, updatePlayer } from './jogadora.js';
 import { HEROIS } from './herois.js';
@@ -117,6 +117,7 @@ function frame() {
   if (G.game === 'pause') dt = 0;
   G.now += dt;
   WIND.uTime.value = t; SKY_U.uTime.value = t;
+  readPad(rdt);
   if (G.game === 'play' || G.game === 'end') {
     if (G.game === 'play') {
       gatherInput();

@@ -156,3 +156,15 @@ button{font:inherit}
   .herois{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sel-h{font-size:34px}
 }
+
+/* dicas de controle (Xbox) — aparecem quando o controle está em uso */
+.gp,.gp-i{display:none}
+.pad .gp{display:block}.pad .gp-i{display:inline}.pad .kb{display:none}
+#ajuda ul.gp{display:none}
+.pad #ajuda ul.gp{display:grid}.pad #ajuda ul.kb{display:none}
+.xb{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 6px;margin:0 2px;border-radius:10px;background:#2a2d33;border:1px solid rgba(235,229,216,.28);color:#f2ecdf;font:700 11.5px/1 'Grenze',Georgia,serif;vertical-align:1px}
+.xb.a{background:#2f7d34;border-color:#4fb257;border-radius:50%;min-width:20px;padding:0}
+.xb.b{background:#a3302a;border-color:#d9534a;border-radius:50%;min-width:20px;padding:0}
+.xb.x{background:#2a5aa8;border-color:#4a86e0;border-radius:50%;min-width:20px;padding:0}
+.xb.y{background:#a6820f;border-color:#e0b52a;border-radius:50%;min-width:20px;padding:0;color:#1b1406}
+.nav-gp{margin:6px 0 10px}

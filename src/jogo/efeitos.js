@@ -5,6 +5,7 @@ import { scene } from '../motor/cena.js';
 import { NOISE_GLSL } from '../motor/mundo.js';
 import { WIND } from '../motor/util.js';
 import { G, $ } from './estado.js';
+import { rumble } from './entrada.js';
 
 // ---------- faíscas (aditivas) ----------
 const SP = { n: 260, i: 0 };
@@ -134,7 +135,7 @@ export function clearFx() {
 
 // ---------- retorno ----------
 export const hitstop = s => { G.hitStop = Math.max(G.hitStop, s); };
-export const shake = k => { G.shakeK = Math.max(G.shakeK, reduceMotion ? k * .3 : k); };
+export const shake = k => { G.shakeK = Math.max(G.shakeK, reduceMotion ? k * .3 : k); rumble(k * 1.4, k * .9, 90 + k * 260); };
 export function showBanner(t, s, red = false, dur = 2.6) {
   const b = $('#banner'); b.querySelector('.t').textContent = t; b.querySelector('.t').classList.toggle('red', red); b.querySelector('.s').textContent = s || '';
   b.classList.add('on'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('on'), dur * 1000);

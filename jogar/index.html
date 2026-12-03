@@ -40,14 +40,22 @@
   <div id="lock"></div>
   <button class="menu-btn" id="pause-btn" type="button">Pausa</button>
   <aside id="ajuda" aria-label="Controles">
-    <b>Controles</b> <span class="k">H</span> esconde
-    <ul>
+    <b>Controles</b> <span class="kb"><span class="k">H</span> esconde</span><span class="gp-i"><span class="xb">View</span> esconde</span>
+    <ul class="kb">
       <li><span class="k">W A S D</span> andar · <span class="k">Shift</span> correr</li>
       <li><span class="k">Clique</span> atacar · <span class="k">F</span> golpe forte</li>
       <li><span class="k">Botão direito</span> defender</li>
       <li><span class="k">Espaço</span> esquivar (rolar)</li>
       <li><span class="k">R</span> curar · <span class="k">E</span> acender / usar</li>
       <li><span class="k">Q</span> mirar no inimigo · <span class="k">Esc</span> pausa</li>
+    </ul>
+    <ul class="gp">
+      <li><span class="xb">L</span> andar · <span class="xb">L3</span> correr (ou empurre até o fim)</li>
+      <li><span class="xb">RB</span> atacar · <span class="xb">RT</span> golpe forte</li>
+      <li><span class="xb">LB</span> defender</li>
+      <li><span class="xb b">B</span> esquivar (rolar)</li>
+      <li><span class="xb x">X</span> curar · <span class="xb a">A</span> acender / usar</li>
+      <li><span class="xb">R3</span> mirar · <span class="xb">Menu</span> pausa</li>
     </ul>
     <p>Losango vermelho sobre a cabeça = golpe vindo. Role na hora.</p>
   </aside>
@@ -82,7 +90,8 @@
     <div id="fases" class="fases"></div>
     <button class="assist-btn" type="button" aria-pressed="false">Modo assistido: <b>desligado</b><span>Metade do dano, golpes inimigos mais lentos, esquiva mais generosa, 2 frascos de cura a mais e mira automática no chefe.</span></button>
     <p class="small tip" id="st-dica"></p>
-    <div class="keys" id="keys-desk">
+    <p class="small gp nav-gp"><span class="xb a">A</span> começar · <span class="xb">LB</span><span class="xb">RB</span> trocar o portador · <span class="xb y">Y</span> modo assistido</p>
+    <div class="keys kb" id="keys-desk">
       <div><b>W A S D</b> andar</div><div><b>Shift</b> correr</div>
       <div><b>Mouse</b> girar a câmera</div><div><b>Clique</b> atacar</div>
       <div><b>Botão direito</b> defender</div><div><b>F</b> golpe forte</div>
@@ -105,6 +114,7 @@
       <button class="btn ghost" id="restart" type="button">Recomeçar a fase</button>
     </div>
     <button class="assist-btn" type="button" aria-pressed="false">Modo assistido: <b>desligado</b><span>Vale na hora, sem recomeçar a fase.</span></button>
+    <p class="small gp nav-gp" style="text-align:center"><span class="xb a">A</span> ou <span class="xb">Menu</span> continuar · <span class="xb y">Y</span> modo assistido · <span class="xb">View</span> teclas</p>
     <p class="small" style="margin-top:18px">Ir para outra fase</p>
     <div class="row" id="p-fases"></div>
     <div class="row" style="margin-top:14px"><a class="btn ghost" href="/">Voltar ao site</a></div>
@@ -118,6 +128,7 @@
     <div class="stats"><div><b id="e-time">0:00</b><span>tempo</span></div><div><b id="e-deaths">0</b><span>quedas</span></div><div><b id="e-kills">0</b><span>inimigos abatidos</span></div></div>
     <p id="e-rank" class="small"></p>
     <p id="e-msg"></p>
+    <p class="small gp nav-gp" style="text-align:center"><span class="xb a">A</span> continuar · <span class="xb y">Y</span> jogar de novo</p>
     <div class="row"><button class="btn" id="next" type="button">Próxima fase</button><a class="btn ghost" id="wish-end" href="/#lista">Entrar na lista de desejos</a><button class="btn ghost" id="again" type="button">Jogar de novo</button><a class="btn ghost" href="/">Voltar ao site</a></div>
   </div>
 </section>

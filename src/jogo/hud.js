@@ -21,7 +21,7 @@ export function updateHUD(dt, camera) {
   const obj = G.fase.objective(); if (obj !== lastObj) { lastObj = obj; H.obj.textContent = obj; }
   const u = G.game === 'play' && !pl.dead && pl.state === 'move' ? nearUse() : null;
   const txt = u ? u.label() : '';
-  H.prompt.textContent = txt ? (G.isTouch ? txt : 'E · ' + txt) : ''; H.prompt.classList.toggle('on', !!txt);
+  H.prompt.textContent = txt ? (G.isTouch ? txt : (G.pad ? 'A · ' : 'E · ') + txt) : ''; H.prompt.classList.toggle('on', !!txt);
   H.use.textContent = u ? u.short() : 'Acender'; H.use.classList.toggle('on', !!txt);
   const t = G.lockT;
   if (t && !t.dead && !t.hidden) {
