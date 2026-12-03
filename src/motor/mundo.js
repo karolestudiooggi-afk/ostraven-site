@@ -15,24 +15,29 @@ float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
             mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm3(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p*=2.02;a*=.5;}return s;}`;
 
-export const SKY_U = { uTime: { value: 0 }, uFlash: { value: 0 }, uEclipse: { value: 0 }, uMoon: { value: MOON_DIR.clone() } };
+export const SKY_U = { uTime: { value: 0 }, uFlash: { value: 0 }, uEclipse: { value: 0 }, uMoon: { value: MOON_DIR.clone() },
+  // cores do céu (cada fase pode trocar; os valores padrão são os do Campo e da abertura)
+  uSkyLo: { value: new THREE.Color(.045, .05, .064) }, uSkyHi: { value: new THREE.Color(.004, .005, .008) }, uGlow: { value: new THREE.Color(.28, .05, .035) },
+  uCloudD: { value: new THREE.Color(.018, .02, .026) }, uCloudL: { value: new THREE.Color(.2, .17, .17) }, uMoonCol: { value: new THREE.Color(1, .94, .86) } };
+// aplica uma paleta { lo, hi, glow, cloudD, cloudL, moon } (arrays rgb)
+export function skyPalette(p) { for (const [k, u] of [['lo', 'uSkyLo'], ['hi', 'uSkyHi'], ['glow', 'uGlow'], ['cloudD', 'uCloudD'], ['cloudL', 'uCloudL'], ['moon', 'uMoonCol']]) if (p[k]) SKY_U[u].value.setRGB(...p[k]); }
 export function skyMaterial(simple = false) {
   return new THREE.ShaderMaterial({
     uniforms: SKY_U, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.); gl_Position = p.xyww; }`,
     fragmentShader: NOISE_GLSL + `
-    varying vec3 vDir; uniform float uTime, uFlash, uEclipse; uniform vec3 uMoon;
+    varying vec3 vDir; uniform float uTime, uFlash, uEclipse; uniform vec3 uMoon, uSkyLo, uSkyHi, uGlow, uCloudD, uCloudL, uMoonCol;
     void main(){
       vec3 d = normalize(vDir); float h = d.y; float md = max(dot(d, uMoon), 0.);
-      vec3 col = mix(vec3(.045,.05,.064), vec3(.004,.005,.008), smoothstep(-.05,.6,h));
-      col += vec3(.28,.05,.035) * pow(md, 10.) * (.7 + uEclipse*1.6) * smoothstep(.45,-.05,h);
+      vec3 col = mix(uSkyLo, uSkyHi, smoothstep(-.05,.6,h));
+      col += mix(uGlow, vec3(.28,.05,.035), uEclipse) * pow(md, 10.) * (.7 + uEclipse*1.6) * smoothstep(.45,-.05,h);
       col = mix(col, col*vec3(1.5,.55,.5) + vec3(.03,.0,.0)*smoothstep(.5,-.1,h), uEclipse);
       col += vec3(.6,.55,.52) * pow(md, 400.) * .7 + vec3(.3,.09,.06) * pow(md, 60.) * .3;
       ${simple ? '' : `
       vec2 cp = d.xz / (max(h,0.)+.22);
       float c = fbm3(vec3(cp*1.25 + vec2(uTime*.012, uTime*.005), uTime*.015));
       float cl = smoothstep(.42,.78,c) * smoothstep(-.02,.22,h);
-      vec3 ccol = mix(vec3(.018,.02,.026), vec3(.2,.17,.17), pow(md,5.)) + uFlash*vec3(.55,.6,.75)*c*1.4;
+      vec3 ccol = mix(uCloudD, uCloudL, pow(md,5.)) + uFlash*vec3(.55,.6,.75)*c*1.4;
       col = mix(col, ccol, cl*.9);
       float R = .05; vec3 rt = normalize(cross(uMoon, vec3(0,1,0))); vec3 up = cross(rt, uMoon);
       vec2 q = vec2(dot(d,rt), dot(d,up)) / R; float r = length(q);
@@ -40,7 +45,7 @@ export function skyMaterial(simple = false) {
         float disc = smoothstep(1., .975, r);
         float surf = .72 + .3*fbm3(vec3(q*2.6,1.)) - .22*smoothstep(.55,.35,fbm3(vec3(q*5.,4.)));
         float k = abs(fbm3(vec3(q*1.7,9.)) - .5); float crack = smoothstep(.022,.0,k) * smoothstep(1.,.6,r);
-        vec3 moon = mix(vec3(1.,.94,.86), vec3(1.,.22,.12), uEclipse) * surf * (1.5 + uEclipse*.8) * (.55 + .45*sqrt(max(0.,1.-r*r)));
+        vec3 moon = mix(uMoonCol, vec3(1.,.22,.12), uEclipse) * surf * (1.5 + uEclipse*.8) * (.55 + .45*sqrt(max(0.,1.-r*r)));
         moon = mix(moon, vec3(7.,1.1,.45), crack);
         col = mix(col, moon, disc * (1.-cl*.55));
       }
@@ -240,7 +245,7 @@ export function banner(x, z, flip) {
   const b = mk(geo, MAT.banner, [x, 6.05, z + .06], [0, flip ? Math.PI : 0, 0]); scene.add(b);
 }
 
-export function mountains() {
+export function mountains(o = {}) {
   const ring = (rad, base, amp, c0, c1, seed) => {
     const geo = new THREE.CylinderGeometry(rad, rad, 1, 320, 1, true), p = geo.attributes.position, col = [];
     for (let i = 0; i < p.count; i++) {
@@ -253,8 +258,9 @@ export function mountains() {
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.BackSide })));
   };
-  ring(175, 10, 34, new THREE.Color(0x0b0d12), new THREE.Color(0x1a1e27), 11);
-  ring(115, 3, 20, new THREE.Color(0x0b0d12), new THREE.Color(0x10131a), 4);
+  const c = o.cores || [0x0b0d12, 0x1a1e27, 0x10131a];
+  ring(175, 10, 34, new THREE.Color(c[0]), new THREE.Color(c[1]), 11);
+  ring(115, 3, 20, new THREE.Color(c[0]), new THREE.Color(c[2]), 4);
 }
 
 export function castle(o = {}) {

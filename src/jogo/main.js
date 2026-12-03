@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { R, V, WIND, buildMaterials, isMobile, lerp, sanitizeNormals, tick } from '../motor/util.js';
 import { scene } from '../motor/cena.js';
-import { MOON_DIR, SKY_U, groundY, world } from '../motor/mundo.js';
+import { MOON_DIR, SKY_U, groundY, skyPalette, world } from '../motor/mundo.js';
 import { criarAmbiente, criarPos, criarRenderer } from '../motor/render.js';
 import { G, $, dist, easeIO, enemiesAlive, turnTo, facing, pref } from './estado.js';
 import { drum, music } from './audio.js';
@@ -40,20 +40,22 @@ G.camera = camera;
 step(2, 'Forjando o aço e a pedra…'); await tick();
 buildMaterials(); prepMats();
 step(3, `Erguendo ${info.nome}…`); await tick();
+if (F.paleta) skyPalette(F.paleta);
 F.build();
 criarJogadora(HEROIS[pref.get('heroi', 'ysolt')] ? pref.get('heroi', 'ysolt') : 'ysolt', ...F.spawn);
 sanitizeNormals(scene);
 
 // ---------- luzes e pós ----------
 criarAmbiente(renderer, scene);
-const hemi = new THREE.HemisphereLight(0x3d4860, 0x1a1410, F.hemi || .85); scene.add(hemi);
+const LZ = F.luzes || {}, hemiBase = new THREE.Color((LZ.hemi || [0x3d4860])[0]), hemiRed = new THREE.Color(0x5a2420);
+const hemi = new THREE.HemisphereLight(hemiBase, (LZ.hemi || [0, 0x1a1410])[1], F.hemi || .85); scene.add(hemi);
 const plLight = new THREE.PointLight(0xffb070, 2.2, 9, 1.6); scene.add(plLight);
-const moonBase = new THREE.Color(0xa9bce6), moonRed = new THREE.Color(0xff5a3a), moonI = F.moon || 3.0;
+const moonBase = new THREE.Color(LZ.moon || 0xa9bce6), moonRed = new THREE.Color(0xff5a3a), moonI = F.moon || 3.0;
 const moonL = new THREE.DirectionalLight(moonBase, moonI);
 moonL.castShadow = true; moonL.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
 Object.assign(moonL.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 5, far: 90 });
 moonL.shadow.bias = -.0008; moonL.shadow.normalBias = .05; scene.add(moonL, moonL.target);
-const fill = new THREE.DirectionalLight(0x6a7a9c, F.fill || .6); fill.position.set(-4, 3, 10); scene.add(fill);
+const fill = new THREE.DirectionalLight(LZ.fill || 0x6a7a9c, F.fill || .6); fill.position.set(-4, 3, 10); scene.add(fill);
 const LDIR = F.lightDir ? V(...F.lightDir).normalize() : MOON_DIR;
 const { composer, final: FINAL, resize: posResize } = criarPos(renderer, scene, camera);
 initFx(); initInput(canvas); initHUD(); setupScreens(info);
@@ -138,7 +140,7 @@ function frame() {
   scene.fog.density = lerp(scene.fog.density, F.fog(), Math.min(1, rdt * .8));
   G.eclipseK = lerp(G.eclipseK, G.eclipseGoal, Math.min(1, rdt * .45)); const ek = G.eclipseK;
   SKY_U.uEclipse.value = ek; scene.fog.color.lerpColors(fogBase, fogRed, ek); moonL.color.lerpColors(moonBase, moonRed, ek * .85);
-  hemi.color.setRGB(.24 + ek * .12, .28 - ek * .14, .38 - ek * .22);
+  hemi.color.lerpColors(hemiBase, hemiRed, ek);
   // efeitos e som
   updateFx(dt); drum(rdt);
   const want = !!(boss && boss.active && !boss.dead && boss.state !== 'idle' && G.game === 'play');

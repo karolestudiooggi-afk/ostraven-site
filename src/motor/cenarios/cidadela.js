@@ -18,7 +18,7 @@ const COLS_Z = [9, 3, -3, -9, -15, -21, -27], BAYS = [12, 6, 0, -6, -12, -18, -2
 
 function beamMat() {
   return new THREE.ShaderMaterial({
-    uniforms: { uTime: WIND.uTime, uK: { value: 1 }, uCol: { value: new THREE.Color(.55, .62, .8) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    uniforms: { uTime: WIND.uTime, uK: { value: 1 }, uCol: { value: new THREE.Color(.45, .8, .75) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
     vertexShader: `varying vec2 vUv; varying float vF; void main(){ vUv = uv; vec4 mv = modelViewMatrix*vec4(position,1.); vec3 n = normalize(normalMatrix*normal); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix*mv; }`,
     fragmentShader: `uniform float uTime, uK; uniform vec3 uCol; varying vec2 vUv; varying float vF;
       void main(){ float a = pow(vF,2.5) * pow(vUv.y,1.3) * smoothstep(0.,.35,vUv.y) * (.8+.2*sin(uTime*.6+vUv.x*24.)); gl_FragColor = vec4(uCol*a*.06*uK, 1.); }`,
@@ -31,7 +31,7 @@ export function buildCidadela() {
     const d = Math.hypot(x - THRONE[0], z - THRONE[1] - 1.6); if (d < 3.4) return .66; if (d < 4.5) return .34;
     return 0;
   };
-  skyDome(); mountains();
+  skyDome(); mountains({ cores: [0x060d0d, 0x10201f, 0x0b1615] });
 
   // piso de lajes (sob a água) e paredes
   const floorG = new THREE.PlaneGeometry(26, 80, 1, 1); floorG.rotateX(-Math.PI / 2);
@@ -68,7 +68,7 @@ export function buildCidadela() {
   // ligação da abside com a nave
   for (const sx of [-1, 1]) walls.push(place(boxGeo(1.2, 17, 4.6), [sx * 3.4, 8.5, -36.2]), place(boxGeo(4, 17, 1.2), [sx * 6.6, 8.5, -37.6]));
   merged(walls, MAT.stone, false);
-  const slitMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(.45, .55, .85), fog: false });
+  const slitMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(.35, .75, .7), fog: false });
   for (const [x, z, a] of slits) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.36, 6.4), slitMat); m.position.set(x, 8.5, z); m.rotation.y = a + Math.PI; scene.add(m); }
   world.slitMat = slitMat;
 
@@ -117,7 +117,7 @@ export function buildCidadela() {
   // água: normal animada, reflexo do céu
   const S = isMobile ? 128 : 256, hf = heightField(S, S, (x, y) => fbm(x / 14, y / 14, 3.3, 4) + fbm(x / 4, y / 4, 9.1, 2) * .25);
   const wn = normalTex(hf, S, S, 2.2, [7, 22]);
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(26, 80), new THREE.MeshStandardMaterial({ color: 0x18222c, roughness: .12, metalness: .05, transparent: true, opacity: .72, normalMap: wn, normalScale: new THREE.Vector2(.3, .3), envMapIntensity: 1.8 }));
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(26, 80), new THREE.MeshStandardMaterial({ color: 0x12302d, roughness: .12, metalness: .05, transparent: true, opacity: .72, normalMap: wn, normalScale: new THREE.Vector2(.3, .3), envMapIntensity: 1.8 }));
   water.rotation.x = -Math.PI / 2; water.position.set(0, WATER_Y, -22); water.receiveShadow = true; water.renderOrder = 1; scene.add(water);
   world.water = water;
   world.update.push(t => { wn.offset.set(t * .006, t * .011); });
@@ -137,7 +137,7 @@ export function buildCidadela() {
   }
   for (const [x, y, z] of candles) { const f = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), fireMat(x * 3 + z)); f.position.set(x, y + .07, z); f.scale.setScalar(.14); f.renderOrder = 5; scene.add(f); }
 
-  fogCards({ box: [-8, 8, -56, 15], y0: .35, y1: 1.0, n: isMobile ? 8 : 14, k: .9, color: 0x323a4a });
+  fogCards({ box: [-8, 8, -56, 15], y0: .35, y1: 1.0, n: isMobile ? 8 : 14, k: .9, color: 0x24403c });
   particles({ box: [-8, 8, -55, 15] });
 }
 function rndBroken(z, sx) { return ((z * 7 + sx * 3) & 3) === 1; }

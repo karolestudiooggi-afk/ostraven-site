@@ -21,7 +21,7 @@ const inside = (x, z, s, pad) => s.t === 'rect' ? x > s.x0 - pad && x < s.x1 + p
 export function buildPonte() {
   const WALK = Object.values(AREA);
   GROUND.fn = (x, z) => WALK.some(s => inside(x, z, s, 1.3)) ? 0 : -40;
-  skyDome(); mountains();
+  skyDome(); mountains({ cores: [0x0d0807, 0x2a1511, 0x1a0e0b] });
   castle({ x: 24, y: -26, z: -178, s: 1.8 });
   giant({ x: -78, y: -62, z: -150, s: 86, ry: .5 });
 
@@ -106,12 +106,12 @@ export function buildPonte() {
   brazier(6.9, 0, -45.6, true, true, 'arena');
   banner(-5.6, -57.2, false); banner(5.6, -57.2, true);
   // luz fria sobre o patíbulo: a Corva não some no escuro
-  const cold = new THREE.PointLight(0x9fb4ff, 10, 20, 1.5); cold.position.set(0, 8.5, -47.5); scene.add(cold);
+  const cold = new THREE.PointLight(0xffc4a0, 9, 20, 1.5); cold.position.set(0, 8.5, -47.5); scene.add(cold);
 
   // atmosfera
-  abyssGlow(0, -38, -20, 300, .55);
-  fogCards({ box: [-34, 34, -72, 18], y0: -7, y1: -2, n: isMobile ? 14 : 24, k: 1.9, color: 0x2b3142 });
-  fogCards({ box: [-6, 6, -58, 12], y0: .3, y1: .9, n: isMobile ? 5 : 9, k: .8 });
+  abyssGlow(0, -38, -20, 300, 1.1);
+  fogCards({ box: [-34, 34, -72, 18], y0: -7, y1: -2, n: isMobile ? 14 : 24, k: 1.9, color: 0x4a2a22 });
+  fogCards({ box: [-6, 6, -58, 12], y0: .3, y1: .9, n: isMobile ? 5 : 9, k: .8, color: 0x4a3028 });
   particles({ box: [-10, 10, -60, 14] });
   crows(0, AREA.arena.z, 9, 12);
 }

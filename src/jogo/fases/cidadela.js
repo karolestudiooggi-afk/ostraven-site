@@ -46,7 +46,10 @@ export default {
   desc: 'A Cidadela afundou com o rei dentro. Na nave alagada, entre cavaleiros de pedra, três braseiros guardam as portas do trono. Atrás delas, Valdrek, o Rei Velado, ainda está sentado — e a lua sobre ele começa a sangrar.',
   dica: 'Quando Valdrek bater a lâmina no chão, um anel de fogo se espalha: role através dele. Círculos vermelhos no chão viram colunas de fogo.',
   fim: ['O trono está vazio', 'Fase 3 concluída'], vitoria: ['O Rei Velado caiu', 'A lua volta a ser lua'],
-  fogColor: 0x0c1119, exposure: 1.55, hemi: 1.4, fill: .8, moon: 3.4, lightDir: [.32, 1, -.55], spawn: [0, 10.6, Math.PI], introFrom: [0, 5.5, 15.4], water: WATER_Y,
+  fogColor: 0x091715, exposure: 1.55, hemi: 1.4, fill: .8, moon: 3.4,
+  // luar afogado: tudo puxa para o verde-azulado da água
+  paleta: { lo: [.02, .07, .068], hi: [.002, .008, .01], glow: [.06, .24, .21], cloudD: [.012, .026, .026], cloudL: [.1, .24, .21], moon: [.78, 1, .95] },
+  luzes: { moon: 0x9fe6d6, hemi: [0x2e5c58, 0x0b1514], fill: 0x5a9a90 }, lightDir: [.32, 1, -.55], spawn: [0, 10.6, Math.PI], introFrom: [0, 5.5, 15.4], water: WATER_Y,
   build() {
     buildCidadela();
     const sm = new THREE.MeshStandardMaterial({ color: 0x67625c, roughness: .93 });
@@ -94,8 +97,8 @@ export default {
     }
     // luz fria das frestas vira brasa quando a lua sangra
     const ek = G.eclipseK || 0;
-    world.slitMat.color.setRGB(.45 + ek * .9, .55 - ek * .4, .85 - ek * .7).multiplyScalar(.85);
-    world.beamMat.uniforms.uCol.value.setRGB(.55 + ek * .4, .62 - ek * .45, .8 - ek * .62);
+    world.slitMat.color.setRGB(.35 + ek * 1.0, .75 - ek * .6, .7 - ek * .55).multiplyScalar(.85);
+    world.beamMat.uniforms.uCol.value.setRGB(.45 + ek * .5, .8 - ek * .62, .75 - ek * .6);
     const pl = G.pl, b = G.boss; if (!pl || G.game !== 'play') return;
     if (doorsOpen && !b.active && pl.pos.z < -38) { fight = true; ativarChefe(b); }
     else if (b.active && !b.dead && !fight && b.state !== 'idle' && pl.pos.z < -37.6) fight = true;
