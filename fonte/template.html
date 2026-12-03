@@ -7,7 +7,11 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#07080a">
 <meta property="og:title" content="Ostraven — A Vigília das Cinzas">
-<meta property="og:description" content="RPG de ação de fantasia sombria do estúdio Gralha Cinza.">
+<meta property="og:description" content="RPG de ação de fantasia sombria do estúdio Gralha Cinza. Jogue a Fase 1 no navegador.">
+<meta property="og:image" content="%%BASEURL%%og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Ostraven: A Vigília das Cinzas — RPG de ação de fantasia sombria do estúdio Gralha Cinza.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -37,6 +41,17 @@ a{color:var(--ink)}
 #ld-bar{display:block;height:100%;width:8%;background:var(--blood-hi);transition:width .5s}
 #ld-step{font:15px 'Grenze',Georgia,serif;color:var(--mut);margin:0}
 
+/* tela de entrada */
+#gate{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 55%,rgba(3,4,5,.15),rgba(3,4,5,.78) 70%);opacity:0;transition:opacity 1.2s}
+#gate.on{opacity:1}
+#gate[hidden]{display:none}
+.gate-in{display:grid;justify-items:center;gap:6px}
+.gate-in .ld-logo{font-size:clamp(64px,12vw,140px);text-shadow:0 8px 50px rgba(0,0,0,.7)}
+.gate-in .sub{margin:0 0 22px}
+.linkbtn{background:none;border:0;color:var(--mut);font:400 16px 'Grenze',Georgia,serif;min-height:44px;padding:0 12px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.linkbtn:hover{color:var(--ink)}
+.hint{font-size:14px;color:#8d877c;margin:4px 0 0}
+
 /* letterbox, legendas */
 .bars i{position:fixed;left:0;right:0;height:11vh;background:#000;z-index:20;pointer-events:none;transition:transform 1.4s cubic-bezier(.7,0,.2,1)}
 .bars i:first-child{top:0;transform:translateY(-101%)}
@@ -46,6 +61,7 @@ a{color:var(--ink)}
 #caption.on{opacity:1}
 #skip{position:fixed;right:max(3vw,14px);top:calc(11vh + 14px);z-index:22;opacity:0;pointer-events:none;transition:opacity .5s}
 .intro #skip{opacity:1;pointer-events:auto}
+#gate.on ~ #skip{opacity:0;pointer-events:none}
 
 /* navegação */
 .nav{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;gap:18px;padding:12px max(4vw,14px);background:linear-gradient(rgba(5,6,8,.92),rgba(5,6,8,0));transition:opacity .9s,transform .9s}
@@ -116,6 +132,8 @@ input,select{width:100%;min-height:48px;padding:0 14px;font:16px 'EB Garamond',G
 input:focus,select:focus{border-color:var(--blood-hi);outline:none;box-shadow:0 0 0 2px rgba(212,68,75,.35)}
 .row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}
 .msg{min-height:1.6em;margin:12px 0 0;color:#e6c9a6}
+.consent{font-size:14px;color:#8d877c;margin:10px 0 0}
+.play-cta{margin-top:22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:10px}
 .proj{border:1px solid var(--line);background:rgba(3,4,5,.45)}
 .proj .art{aspect-ratio:16/9;position:relative;overflow:hidden}
@@ -166,6 +184,16 @@ footer{position:relative;z-index:10;background:linear-gradient(rgba(5,6,8,0),#05
   <p id="ld-step">Carregando o motor 3D…</p>
 </div>
 
+<div id="gate" hidden>
+  <div class="gate-in">
+    <p class="ld-logo">Ostraven</p>
+    <p class="sub">A Vigília das Cinzas</p>
+    <button class="btn" id="enter-sound" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>Entrar no reino</button>
+    <button class="linkbtn" id="enter-mute" type="button">Entrar sem som</button>
+    <p class="hint">Melhor com fones de ouvido.</p>
+  </div>
+</div>
+
 <div class="bars" aria-hidden="true"><i></i><i></i></div>
 <p id="caption" aria-live="polite"></p>
 <button id="skip" class="btn ghost small" type="button">Pular abertura</button>
@@ -176,7 +204,7 @@ footer{position:relative;z-index:10;background:linear-gradient(rgba(5,6,8,0),#05
     Gralha Cinza
   </a>
   <nav class="links" id="links" aria-label="Principal">
-    <a href="#mundo">O mundo</a><a href="#personagens">Personagens</a><a href="#jogabilidade">Jogabilidade</a><a href="#estudio">Estúdio</a>
+    <a href="#mundo">O mundo</a><a href="#personagens">Personagens</a><a href="#jogabilidade">Jogabilidade</a><a href="#estudio">Estúdio</a><a href="jogar/index.html">Jogar a Fase 1</a>
   </nav>
   <div class="tools">
     <button id="sound" class="icon-btn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span>Som desligado</span></button>
@@ -193,8 +221,8 @@ footer{position:relative;z-index:10;background:linear-gradient(rgba(5,6,8,0),#05
       <p class="sub">A Vigília das Cinzas</p>
       <p class="lede">Um RPG de ação em terceira pessoa num reino onde a lua se partiu, a cinza não para de cair e os mortos não ficam deitados.</p>
       <div class="ctas">
-        <button class="btn" type="button" data-trailer><svg viewBox="0 0 14 14" aria-hidden="true"><path fill="currentColor" d="M2 1l11 6-11 6z"/></svg>Assistir à abertura</button>
-        <a class="btn ghost" href="#lista">Entrar na lista de desejos</a>
+        <a class="btn" href="jogar/index.html"><svg viewBox="0 0 14 14" aria-hidden="true"><path fill="currentColor" d="M2 1l11 6-11 6z"/></svg>Jogar a Fase 1</a>
+        <button class="btn ghost" type="button" data-trailer>Assistir à abertura</button>
       </div>
       <p class="plat">PC · PlayStation 5 · Xbox Series X|S · previsto para 2027</p>
       <p class="fallback">Seu navegador não conseguiu abrir a cena 3D, mas todo o conteúdo do site continua aqui embaixo.</p>
@@ -306,6 +334,7 @@ footer{position:relative;z-index:10;background:linear-gradient(rgba(5,6,8,0),#05
         <div class="feat"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="20" cy="20" r="12"/><path d="M18 8l4 8-4 6 3 10"/></svg><div><h3>Juramentos</h3><p>Faça promessas que mudam seus poderes: nunca recuar, nunca curar, nunca lutar sozinho. Quebre uma e o mundo lembra.</p></div></div>
         <div class="feat"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="14" cy="14" r="5"/><circle cx="27" cy="14" r="5"/><path d="M5 33c1-6 5-9 9-9s8 3 9 9M18 33c1-6 5-9 9-9s8 3 9 9"/></svg><div><h3>Vigília em dupla</h3><p>A campanha inteira pode ser jogada com um amigo, online ou em tela dividida, cada um com seu portador.</p></div></div>
       </div>
+      <div class="play-cta"><a class="btn" href="jogar/index.html"><svg viewBox="0 0 14 14" aria-hidden="true"><path fill="currentColor" d="M2 1l11 6-11 6z"/></svg>Jogar a Fase 1 no navegador</a><span class="hint">Acenda os três braseiros do Campo dos Juramentos e enfrente o guardião do Arco.</span></div>
     </div>
   </section>
 
@@ -320,6 +349,7 @@ footer{position:relative;z-index:10;background:linear-gradient(rgba(5,6,8,0),#05
         </div>
         <button class="btn" type="submit">Entrar na vigília</button>
       </form>
+      <p class="consent">Usamos seu e-mail só para novidades do Ostraven. Para sair da lista, é só responder a qualquer mensagem.</p>
       <p class="msg" id="wish-msg" role="status"></p>
     </div>
   </section>
@@ -346,7 +376,7 @@ footer{position:relative;z-index:10;background:linear-gradient(rgba(5,6,8,0),#05
   <div class="foot">
     <a class="brand" href="#inicio"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M5 27c0-11 9-19 19-17.5L38 14l-12.5 3.4C23.6 24 17 30.6 5 27z"/><path fill="currentColor" d="M5 27l-3 7 9.5-5.2z"/><circle cx="21.5" cy="14.5" r="1.9" fill="#d4444b"/></svg>Gralha Cinza</a>
     <nav aria-label="Rodapé"><a href="#mundo">O mundo</a><a href="#personagens">Personagens</a><a href="#jogabilidade">Jogabilidade</a><a href="#lista">Lista de desejos</a><a href="#estudio">Estúdio</a></nav>
-    <p class="note">Protótipo: nomes, personagens, datas, plataformas e projetos desta página são conteúdo provisório criado para o site. Cena, personagens e trilha ambiente são gerados em tempo real no navegador.</p>
+    <p class="note">Protótipo: nomes, personagens, datas, plataformas e projetos desta página são conteúdo provisório criado para o site. Cena, personagens e trilha ambiente são gerados em tempo real no navegador. Narração: voz sintética Piper “edresson”, treinada no TTS-Portuguese Corpus de Edresson Casanova (CC BY 4.0).</p>
   </div>
 </footer>
 
@@ -371,12 +401,19 @@ footer{position:relative;z-index:10;background:linear-gradient(rgba(5,6,8,0),#05
   document.querySelectorAll('.card').forEach(c => io.observe(c));
 
   const form = document.getElementById('wish'), msg = document.getElementById('wish-msg');
-  form.addEventListener('submit', e => {
+  form.addEventListener('submit', async e => {
     e.preventDefault();
-    const em = form.email.value.trim();
+    const em = form.email.value.trim(), btn = form.querySelector('button');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { msg.textContent = 'Confira o e-mail — parece que falta alguma coisa.'; form.email.focus(); return; }
-    msg.textContent = 'Anotado, ' + em.split('@')[0] + ' (' + form.plat.value + '). Nesta prévia nada é enviado: ligue o formulário ao seu serviço de newsletter.';
-    form.reset();
+    btn.disabled = true; msg.textContent = 'Enviando…';
+    try {
+      const r = await fetch('api/wishlist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em, plataforma: form.plat.value }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) { msg.textContent = j.novo ? 'Pronto: você está na vigília. Fique de olho no seu e-mail.' : 'Esse e-mail já estava na lista. Obrigado por voltar.'; form.reset(); }
+      else if (r.status === 404 || r.status === 405) msg.textContent = 'Nesta prévia o formulário não está ligado ao servidor. No site publicado ele salva normalmente.';
+      else msg.textContent = j.erro || 'Não deu para salvar agora. Tente de novo em instantes.';
+    } catch (err) { msg.textContent = 'Sem conexão com o servidor. Tente de novo em instantes.'; }
+    btn.disabled = false;
   });
 }
 </script>

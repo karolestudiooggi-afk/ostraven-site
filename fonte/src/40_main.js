@@ -104,10 +104,10 @@ buildShots();
 
 // ---------- abertura cinematográfica ----------
 const INTRO = [
-  { d: 4.6, p0: [12.8, .5, 9.6], p1: [8.4, .95, 6.9], t0: [2.2, 1.0, -1], t1: [1.0, 1.35, -1.6], fov: 34, cap: 'Quando a lua rachou, os reis caíram de joelhos.' },
-  { d: 4.4, p0: [0, .6, 14.5], p1: [0, 1.05, 10.2], t0: [0, 2.7, -4], t1: [0, 2.4, -4], fov: 30, cap: 'Por mil noites, Ostraven queimou em silêncio.' },
-  { d: 4.0, p0: [-3.4, 2.0, 6.2], p1: [-2.9, 2.3, 5.2], t0: [40, 34, -135], t1: [42, 40, -135], fov: 22, cap: 'E algo antigo despertou sob o véu.', flash: .7 },
-  { d: 4.0, p0: [.56, 2.16, 1.6], p1: [.33, 2.1, 1.2], t0: [0, 2.08, 0], t1: [0, 2.07, 0], fov: 28, cap: 'Mas alguém ainda mantém a vigília.', ignite: .8 },
+  { d: 5.4, vo: 0, p0: [12.8, .5, 9.6], p1: [8.4, .95, 6.9], t0: [2.2, 1.0, -1], t1: [1.0, 1.35, -1.6], fov: 34, cap: 'Quando a lua rachou, os reis caíram de joelhos.' },
+  { d: 5.2, vo: 1, p0: [0, .6, 14.5], p1: [0, 1.05, 10.2], t0: [0, 2.7, -4], t1: [0, 2.4, -4], fov: 30, cap: 'Por mil noites, Ostraven queimou em silêncio.' },
+  { d: 4.8, vo: 2, p0: [-3.4, 2.0, 6.2], p1: [-2.9, 2.3, 5.2], t0: [40, 34, -135], t1: [42, 40, -135], fov: 22, cap: 'E algo antigo despertou sob o véu.', flash: .7 },
+  { d: 4.8, vo: 3, p0: [.56, 2.16, 1.6], p1: [.33, 2.1, 1.2], t0: [0, 2.08, 0], t1: [0, 2.07, 0], fov: 28, cap: 'Mas alguém ainda mantém a vigília.', ignite: .8 },
   { d: 3.4, p0: [0, 1.8, 3.6], hero: true, fov: 30, cap: '' }
 ];
 const INTRO_LEN = INTRO.reduce((s, x) => s + x.d, 0);
@@ -137,6 +137,7 @@ function introCam(t) {
       if (!s.hero) fade = Math.min(fade, outT / .3);
       setCaption(s.cap && lt > .1 && lt < .9 ? s.cap : '');
       if (s.flash && !s._fired && lt > .2) { s._fired = true; strike(1); }
+      if (s.vo !== undefined && !s._vo && t - acc > .45) { s._vo = true; playVO(s.vo); }
       if (s.ignite) knightEyes = lerp(.15, 1, sstep(.2, .55, lt));
       return;
     }
@@ -144,14 +145,16 @@ function introCam(t) {
   }
 }
 function showTitle() {
+  if (!titleShown && introT >= 0) boom();
   titleShown = true; document.body.classList.add('titled'); runePulse = 1;
 }
 function endIntro() {
   if (introDone) return; introDone = true; introT = -1; fade = 1; knightEyes = 1; setCaption('');
   document.body.classList.remove('intro'); showTitle();
-  INTRO.forEach(s => s._fired = false);
+  INTRO.forEach(s => { s._fired = false; s._vo = false; });
 }
 function startIntro() {
+  INTRO.forEach(s => { s._fired = false; s._vo = false; });
   introDone = false; introT = 0; titleShown = false; knightEyes = .15; fade = 0;
   document.body.classList.add('intro'); document.body.classList.remove('titled');
 }
@@ -197,6 +200,32 @@ function initAudio() {
     const gg = AC.createGain(); gg.gain.value = i < 2 ? .05 : .025; o.connect(fl).connect(gg).connect(master); o.start();
   });
   AC._noise = buf;
+  voGain = AC.createGain(); voGain.gain.value = 1.0; voGain.connect(AC.destination);
+  if (voRaw) voRaw.then(list => Promise.all(list.map(b => b ? AC.decodeAudioData(b.slice(0)).catch(() => null) : null))).then(d => VO = d).catch(() => { });
+}
+let VO = [], voGain = null;
+const voRaw = Promise.all([1, 2, 3, 4].map(i => fetch(`audio/narracao-${i}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)));
+function playVO(i) {
+  if (!AC || !soundOn || !VO[i]) return;
+  const src = AC.createBufferSource(); src.buffer = VO[i]; src.connect(voGain); src.start();
+  master.gain.cancelScheduledValues(AC.currentTime); master.gain.setTargetAtTime(.28, AC.currentTime, .2); master.gain.setTargetAtTime(.45, AC.currentTime + VO[i].duration, .6);
+}
+function boom() {
+  if (!AC || !soundOn) return;
+  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(62, t); o.frequency.exponentialRampToValueAtTime(34, t + 2.5);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.9, t + .03); g.gain.exponentialRampToValueAtTime(.001, t + 3.2);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + 3.3);
+  const n = AC.createBufferSource(); n.buffer = AC._noise; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 220;
+  const ng = AC.createGain(); ng.gain.setValueAtTime(.8, t); ng.gain.exponentialRampToValueAtTime(.001, t + 1.8);
+  n.connect(f).connect(ng).connect(AC.destination); n.start(t); n.stop(t + 2);
+}
+function setSound(on) {
+  try {
+    if (!AC) initAudio(); soundOn = on; AC.resume();
+    master.gain.cancelScheduledValues(AC.currentTime); master.gain.linearRampToValueAtTime(soundOn ? .45 : 0, AC.currentTime + 1.2);
+  } catch (err) { soundOn = false; }
+  const b = $('#sound'); b.setAttribute('aria-pressed', soundOn); b.querySelector('span').textContent = soundOn ? 'Som ligado' : 'Som desligado';
 }
 function thunder() {
   if (!AC || !soundOn) return;
@@ -204,13 +233,7 @@ function thunder() {
   const g = AC.createGain(), t = AC.currentTime + .55; g.gain.setValueAtTime(0, AC.currentTime); g.gain.linearRampToValueAtTime(1.6, t + .08); g.gain.exponentialRampToValueAtTime(.001, t + 3.2);
   s.connect(f).connect(g).connect(master); s.start(); s.stop(t + 3.5);
 }
-$('#sound').addEventListener('click', e => {
-  try {
-    if (!AC) initAudio(); soundOn = !soundOn; AC.resume();
-    master.gain.cancelScheduledValues(AC.currentTime); master.gain.linearRampToValueAtTime(soundOn ? .45 : 0, AC.currentTime + 1.2);
-  } catch (err) { soundOn = false; }
-  e.currentTarget.setAttribute('aria-pressed', soundOn); e.currentTarget.querySelector('span').textContent = soundOn ? 'Som ligado' : 'Som desligado';
-});
+$('#sound').addEventListener('click', () => setSound(!soundOn));
 
 // ---------- UI ----------
 $('#skip').addEventListener('click', endIntro);
@@ -218,6 +241,17 @@ $$('[data-trailer]').forEach(b => b.addEventListener('click', () => { scrollTo({
 ['wheel', 'touchmove'].forEach(ev => addEventListener(ev, () => { if (introT >= 0 && introT > 1.2) endIntro(); }, { passive: true }));
 addEventListener('keydown', e => { if (introT >= 0 && ['Escape', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) endIntro(); });
 let mx = 0, my = 0; addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
+
+// ---------- tela de entrada ----------
+let gate = false;
+function enter(withSound) {
+  if (!gate) return; gate = false;
+  const g = $('#gate'); g.classList.remove('on'); setTimeout(() => g.hidden = true, 1200);
+  if (withSound) setSound(true);
+  startIntro();
+}
+$('#enter-sound').addEventListener('click', () => enter(true));
+$('#enter-mute').addEventListener('click', () => enter(false));
 
 // ---------- loop ----------
 const clock = new THREE.Clock(), look = V(0, 1.8, 0), camLook = V(0, 1.8, 0);
@@ -238,6 +272,10 @@ function frame() {
   WIND.uTime.value = t; SKY_U.uTime.value = t;
   // câmera
   if (window.__dbg && __dbg.cam) { camera.position.copy(__dbg.cam.p); camLook.copy(__dbg.cam.t); camera.fov = __dbg.cam.fov; }
+  else if (gate) {
+    const a = t * .045; camera.position.set(Math.sin(a) * 2.2, 1.7 + Math.sin(t * .2) * .1, 10.5 + Math.cos(a) * .6); camLook.set(0, 3.2, -7); camera.fov = 34;
+    fade = Math.min(.55, fade + dt * .4);
+  }
   else if (introT >= 0 && !introDone) {
     introT += dt; introCam(introT); camLook.copy(look);
     if (introT >= INTRO_LEN) endIntro();
@@ -257,7 +295,7 @@ function frame() {
   // luzes vivas
   const fl = flashAt(t); SKY_U.uFlash.value = fl; FINAL.uniforms.uFlash.value = fl;
   moonL.intensity = 3.2 + fl * 9; hemi.intensity = .5 + fl * 1.2;
-  for (const f of world.fires) f.L.intensity = f.base * (.82 + .12 * Math.sin(t * 11 + f.seed) + .08 * Math.sin(t * 23.7 + f.seed * 2) + .06 * Math.sin(t * 5.3 + f.seed));
+  for (const f of world.fires) f.L.intensity = f.base * (f.b ? f.b.k : 1) * (.82 + .12 * Math.sin(t * 11 + f.seed) + .08 * Math.sin(t * 23.7 + f.seed * 2) + .06 * Math.sin(t * 5.3 + f.seed));
   world.kingEyes.color.copy(kingBase).multiplyScalar(3.5 + fl * 10 + Math.sin(t * .8) * .8);
   CH.knight.eyes.color.copy(kEyeBase).multiplyScalar(knightEyes * 5 * (1 + .08 * Math.sin(t * 2.3)));
   runePulse *= Math.exp(-dt * .7);
@@ -285,5 +323,9 @@ if (location.search.includes('dbg')) window.__dbg = { THREE, scene, camera, SH, 
 step(5, 'Pronto.'); window.__ostOK = true;
 const ld = $('#loader'); ld.classList.add('done'); setTimeout(() => ld.remove(), 1200);
 if (reduceMotion || scrollY > innerHeight * .4 || location.hash) { endIntro(); camera.position.copy(scrollShot().p); camLook.copy(goal.t); }
-else { startIntro(); const qt = +new URLSearchParams(location.search).get('t'); if (qt) introT = qt; }
+else {
+  const qt = +new URLSearchParams(location.search).get('t');
+  if (qt) { startIntro(); introT = qt; }
+  else { gate = true; fade = 0; const g = $('#gate'); g.hidden = false; requestAnimationFrame(() => g.classList.add('on')); $('#enter-sound').focus({ preventScroll: true }); }
+}
 requestAnimationFrame(frame);

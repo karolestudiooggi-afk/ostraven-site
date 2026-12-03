@@ -1,82 +1,98 @@
-# Ostraven — A Vigília das Cinzas · site do estúdio Gralha Cinza
+# Ostraven — A Vigília das Cinzas · site + Fase 1 jogável
 
-Landing page cinematográfica em 3D (Three.js/WebGL). Cena, personagens, fogo, névoa e som ambiente são gerados em tempo real no navegador. Não há backend nem banco de dados: é um site estático.
+Site do estúdio Gralha Cinza com abertura cinematográfica em 3D (Three.js/WebGL), narração, lista de desejos salva em Postgres e a **Fase 1 jogável no navegador** (`/jogar/`).
 
 ## Estrutura
 
 ```
-site/      ← é isto que vai para a VPS (pronto para servir)
-  index.html
-  favicon.svg
-  vendor/three/   ← biblioteca Three.js r170 (licença MIT), servida localmente
-fonte/     ← código-fonte para editar
-  template.html   ← HTML + CSS + textos do site
-  src/10_util.js  ← texturas e materiais procedurais
-  src/20_world.js ← céu, lua, ruínas, fogo, partículas, o Rei Velado
-  src/30_chars.js ← os quatro personagens
-  src/40_main.js  ← câmera, abertura, rolagem, som
-  build.py        ← junta tudo em site/index.html
-deploy/
-  nginx-ostraven.conf ← exemplo de configuração do Nginx
+site/                 ← tudo que o navegador recebe (servido pelo Nginx)
+  index.html          ← landing page cinematográfica
+  jogar/index.html    ← Fase 1: O Campo dos Juramentos
+  audio/              ← narração da abertura (MP3)
+  og.jpg              ← imagem de prévia para WhatsApp/redes
+  vendor/three/       ← Three.js r170 (MIT), servido localmente
+api/                  ← API Node pequena: lista de desejos e tempos da Fase 1
+db/init.sql           ← tabelas do Postgres (criadas na primeira subida)
+docker-compose.yml    ← site + API + Postgres próprio, isolados
+deploy/               ← config do Nginx (container e versão sem Docker)
+fonte/                ← código-fonte para editar
+  template.html       ← HTML/CSS/textos do site
+  jogo.html           ← HUD e menus do jogo
+  src/                ← mundo, materiais e personagens (compartilhado)
+  jogo/               ← esqueleto articulado, combate, IA, fase
+  build.py            ← gera site/index.html e site/jogar/index.html
+  url.txt             ← endereço público (usado na imagem de prévia)
 ```
 
-## Subir na VPS (pelo seu PC)
+## Subir com Docker (recomendado)
 
-Precisa: acesso SSH à VPS e Nginx instalado (`sudo apt install nginx`).
+Tudo roda isolado: o Postgres do projeto **não expõe porta** e não conflita com outro Postgres que já exista na VPS.
 
-1. **Envie a pasta `site/`** (rode no seu PC, dentro desta pasta):
-
-   Windows (PowerShell), Mac ou Linux:
-   ```bash
-   scp -r site/* usuario@IP_DA_VPS:/tmp/ostraven/
-   ```
-   > Se `/tmp/ostraven` não existir, crie antes: `ssh usuario@IP_DA_VPS "mkdir -p /tmp/ostraven"`
-
-2. **Na VPS**, mova para a pasta do site:
-   ```bash
-   sudo mkdir -p /var/www/ostraven
-   sudo cp -r /tmp/ostraven/* /var/www/ostraven/
-   sudo chown -R www-data:www-data /var/www/ostraven
-   ```
-
-3. **Configure o Nginx** (troque `SEU_DOMINIO.com.br` no arquivo antes):
-   ```bash
-   sudo cp deploy/nginx-ostraven.conf /etc/nginx/sites-available/ostraven   # envie o arquivo junto com o scp, ou cole o conteúdo
-   sudo ln -s /etc/nginx/sites-available/ostraven /etc/nginx/sites-enabled/
-   sudo nginx -t && sudo systemctl reload nginx
-   ```
-
-4. **HTTPS grátis** (com o domínio já apontando para o IP da VPS):
-   ```bash
-   sudo apt install certbot python3-certbot-nginx
-   sudo certbot --nginx -d SEU_DOMINIO.com.br -d www.SEU_DOMINIO.com.br
-   ```
-
-### Alternativa: puxar direto do GitHub na VPS
 ```bash
-cd /var/www && sudo git clone https://github.com/karolestudiooggi-afk/ostraven-site.git
-# e no Nginx use:  root /var/www/ostraven-site/site;
-# para atualizar depois:  cd /var/www/ostraven-site && sudo git pull
+# 1) Docker instalado? (se "docker compose version" falhar)
+curl -fsSL https://get.docker.com | sh
+
+# 2) Código
+cd /var/www && git clone https://github.com/karolestudiooggi-afk/ostraven-site.git   # ou: cd /var/www/ostraven-site && git pull
+cd /var/www/ostraven-site
+
+# 3) Senhas (gera um .env com valores aleatórios)
+printf "POSTGRES_PASSWORD=%s\nADMIN_TOKEN=%s\nWEB_PORT=8080\n" "$(openssl rand -hex 24)" "$(openssl rand -hex 16)" > .env
+
+# 4) Se o site estava no Nginx da própria VPS na porta 8080, libere a porta
+sudo rm -f /etc/nginx/sites-enabled/ostraven && sudo systemctl reload nginx
+
+# 5) Subir
+docker compose up -d --build
+docker compose ps
+curl -s localhost:8080/api/health     # deve responder {"ok":true}
 ```
 
-> Importante: abra pelo domínio/servidor, não clicando duas vezes no `index.html`. Navegadores bloqueiam módulos JavaScript abertos direto do disco (`file://`). Para testar no PC: `cd site && python -m http.server 8000` e acesse http://localhost:8000
+Site: `http://IP_DA_VPS:8080` · Jogo: `http://IP_DA_VPS:8080/jogar/`
 
-## Editar textos ou a cena
+### Atualizar depois
+```bash
+cd /var/www/ostraven-site && git pull
+docker compose up -d --build   # só é necessário rebuild se mudou algo em api/
+```
+O site (`site/`) é montado direto no container, então mudanças nele valem logo após o `git pull`.
 
-1. Edite `fonte/template.html` (textos, seções, cores) ou os arquivos em `fonte/src/` (3D).
-2. Rode `python3 fonte/build.py` (gera `site/index.html` de novo).
-3. Envie `site/index.html` para a VPS (ou faça commit e `git pull` na VPS).
+### Lista de desejos
+- Baixar em CSV: `http://IP_DA_VPS:8080/api/admin/lista.csv?token=SEU_ADMIN_TOKEN` (o token está no `.env`).
+- Ou direto no banco: `docker compose exec db psql -U ostraven -c "select * from lista_desejos order by criado_em desc"`
+- Backup: `docker compose exec db pg_dump -U ostraven ostraven > backup_$(date +%F).sql`
 
-`python3 fonte/build.py --cdn` gera uma versão que carrega o Three.js do jsDelivr em vez da pasta `vendor/`.
+### Com domínio e HTTPS
+Aponte o domínio para a VPS e coloque um proxy na frente da porta 8080 (Nginx da VPS com Certbot, Caddy, Traefik etc.). Depois rode `python3 fonte/build.py --url https://seu-dominio.com.br/` para a imagem de prévia usar o endereço novo (ou edite `fonte/url.txt`).
 
-## O que ainda é provisório
+## A Fase 1
 
-- **Lista de desejos:** o formulário não envia nada. Ligue a um serviço de newsletter (Mailchimp, Brevo, ou um endpoint seu) no `<script>` no fim de `fonte/template.html`.
-- **Nomes, datas, plataformas e projetos futuros** são conteúdo provisório (o rodapé avisa).
-- **Personagens** são modelados em código. Para realismo de AAA, substitua por modelos `.glb` feitos por artistas 3D (carregar com `GLTFLoader` do Three.js nos mesmos lugares de `buildCharacters()`).
+Missão: acender os três braseiros do Campo dos Juramentos e derrotar o Carcereiro do Arco.
+
+| Ação | Teclado/mouse | Controle | Celular |
+|---|---|---|---|
+| Andar / correr | WASD / Shift | analógico esquerdo (empurrar até o fim corre) | arrastar à esquerda |
+| Câmera | mouse | analógico direito | arrastar à direita |
+| Atacar / golpe forte | clique / F | RB / RT | botões |
+| Defender | botão direito (segurar) | LB | botão |
+| Esquivar | Espaço | B | botão |
+| Curar (brasa) | R | X | botão |
+| Acender braseiro | E | A | botão contextual |
+| Mirar no inimigo | Q | R3 | botão |
+
+Mecânicas: fôlego (ataques, esquivas e defesa gastam), 3 brasas de cura recarregadas nos braseiros, braseiros viram ponto de retorno, a névoa fica mais densa a cada queda e recua a cada braseiro aceso, chefe com postura que quebra e fúria abaixo de metade da vida.
+
+## Editar
+
+1. Edite `fonte/template.html` (site), `fonte/jogo.html` (telas do jogo) ou os `.js` em `fonte/src/` e `fonte/jogo/`.
+2. Rode `python3 fonte/build.py`.
+3. `git commit` e `git pull` na VPS.
+
+Para testar no PC: `cd site && python -m http.server 8000` → http://localhost:8000 (a lista de desejos só salva com a API rodando via Docker).
 
 ## Créditos e licenças
 
-- Three.js © Three.js authors — licença MIT (`site/vendor/three/LICENSE`).
-- Fontes Grenze Gotisch, Grenze e EB Garamond via Google Fonts (SIL Open Font License).
-- Cena, personagens, textos e logotipo criados para este projeto.
+- Three.js © Three.js authors — MIT (`site/vendor/three/LICENSE`).
+- Fontes Grenze Gotisch, Grenze e EB Garamond via Google Fonts — SIL Open Font License.
+- Narração: voz sintética Piper “pt-br edresson” (Rhasspy), treinada no TTS-Portuguese Corpus de Edresson Casanova — **CC BY 4.0** (crédito no rodapé do site).
+- Cena, personagens, jogo, textos e logotipo criados para este projeto. Nomes, datas e plataformas são conteúdo provisório.

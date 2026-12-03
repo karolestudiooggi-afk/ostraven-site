@@ -322,11 +322,13 @@ function buildExecutioner() {
   return { group: g, eyes: eyeMat, update() { } };
 }
 
-function buildCharacters() {
-  sanitizeNormals(scene);
+function rimCharacters() {
   [['steel', 0x9fb4e0, .55], ['steelDS', 0x9fb4e0, .55], ['steelDark', 0x9fb4e0, .35], ['brass', 0xc0a070, .25], ['leather', 0x8fa0c0, .22], ['leatherDark', 0x8fa0c0, .22], ['fur', 0x8fa0c0, .18],
    ['robe', 0x8fa0c0, .2], ['robeDark', 0x8fa0c0, .16], ['seer', 0x7fb8c8, .22], ['cloak', 0xb0505a, .22], ['feather', 0x8fa0c0, .3], ['horn', 0x8fa0c0, .25], ['bandage', 0x8fa0c0, .12], ['skin', 0x6070a0, .1], ['porcelain', 0x9fb4e0, .2], ['bone', 0x9fb4e0, .2], ['beard', 0x8fa0c0, .15]]
-    .forEach(([k, c, v]) => rimify(MAT[k], c, v));
+    .forEach(([k, c, v]) => { if (!MAT[k].userData.rim) rimify(MAT[k], c, v); });
+}
+function buildCharacters() {
+  sanitizeNormals(scene); rimCharacters();
   CH.knight = buildKnight(); CH.knight.group.position.set(0, .4, 0); scene.add(CH.knight.group);
   CH.monk = buildMonk(); CH.monk.group.position.set(-7.6, 0, 2.6); CH.monk.group.rotation.y = .75; scene.add(CH.monk.group);
   CH.seer = buildSeer(); CH.seer.group.position.set(7.8, 0, 2.2); CH.seer.group.rotation.y = -.8; scene.add(CH.seer.group);

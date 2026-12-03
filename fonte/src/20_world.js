@@ -69,23 +69,30 @@ function fireMat(seed) {
   });
 }
 
-const world = { lights: [], fires: [], fogCards: [], update: [] };
+const world = { lights: [], fires: [], fogCards: [], update: [], braziers: [] };
+const COLLIDERS = [];
+let CLEAR = [];
+const inClear = (x, z, pad = 0) => CLEAR.some(([cx, cz, cr]) => Math.hypot(x - cx, z - cz) < cr + pad);
+const addCol = (x, z, r) => COLLIDERS.push({ x, z, r });
 
-function brazier(x, y, z, withLight = true) {
+function brazier(x, y, z, withLight = true, lit = true, tag = '') {
   const g = new THREE.Group(); g.position.set(x, y, z);
   const stand = lathe([[.22, 0], [.2, .05], [.07, .12], [.05, .7], [.08, .78], [.06, .82]], 24, 0);
   g.add(mk(stand, MAT.steelDark));
   const bowl = lathe([[.06, .8], [.22, .86], [.36, .98], [.4, 1.06], [.37, 1.07], [.33, 1.0], [.2, .92], [.0, .9]], 28, 0);
   g.add(mk(bowl, MAT.steelDark));
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.add(mk(new THREE.ConeGeometry(.025, .14, 6), MAT.steelDark, [Math.sin(a) * .39, 1.12, Math.cos(a) * .39])); }
-  // brasas
-  const coal = new THREE.Mesh(new THREE.IcosahedronGeometry(.3, 1), glow(0xff4a12, 2.2)); coal.scale.set(1, .25, 1); coal.position.y = 1.0; g.add(coal);
-  for (let i = 0; i < 2; i++) { const f = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), fireMat(x + i * 3.1)); f.position.y = 1.55 + i * .05; f.renderOrder = 5; g.add(f); }
-  if (withLight) {
-    const L = new THREE.PointLight(0xff8a4a, 7, 0, 2); L.position.set(0, 1.6, 0); g.add(L);
-    world.fires.push({ L, base: 7, seed: R(0, 100) });
-  }
-  scene.add(g); return g;
+  const coalMat = glow(0xff4a12, 2.2), coal = new THREE.Mesh(new THREE.IcosahedronGeometry(.3, 1), coalMat); coal.scale.set(1, .25, 1); coal.position.y = 1.0; g.add(coal);
+  const ash = mk(new THREE.IcosahedronGeometry(.3, 1), MAT.steelDark, [0, 1.0, 0], [0, 0, 0], [1, .25, 1]); g.add(ash);
+  const flames = [];
+  for (let i = 0; i < 2; i++) { const f = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), fireMat(x + i * 3.1)); f.position.y = 1.55 + i * .05; f.renderOrder = 5; g.add(f); flames.push(f); }
+  const b = { group: g, x, z, tag, lit, L: null, k: lit ? 1 : 0 };
+  if (withLight) { const L = new THREE.PointLight(0xff8a4a, 7, 0, 2); L.position.set(0, 1.6, 0); g.add(L); b.L = L; world.fires.push({ L, base: 7, seed: R(0, 100), b }); }
+  b.set = on => { b.lit = on; };
+  b.apply = () => { flames.forEach(f => { f.visible = b.k > .02; f.scale.setScalar(.3 + .7 * b.k); }); coal.visible = b.k > .02; ash.visible = !coal.visible; coalMat.color.setHex(0xff4a12).multiplyScalar(2.2 * b.k); };
+  b.apply(); world.braziers.push(b);
+  addCol(x, z, .48);
+  scene.add(g); return b;
 }
 
 function deadTree(x, z, s = 1) {
@@ -102,7 +109,7 @@ function deadTree(x, z, s = 1) {
     }
   };
   branch(V(0, -.3, 0), V(R(-.1, .1), 1, R(-.1, .1)).normalize(), 3.2 * s, .28 * s, 4);
-  const m = mk(mergeGeometries(geos), MAT.bark, [x, 0, z], [0, R(0, 6), 0]); scene.add(m); return m;
+  const m = mk(mergeGeometries(geos), MAT.bark, [x, 0, z], [0, R(0, 6), 0]); scene.add(m); addCol(x, z, .38 * s); return m;
 }
 
 function pillar(x, z, h, broken = true) {
@@ -115,7 +122,7 @@ function pillar(x, z, h, broken = true) {
     if (v.y > .45 && v.y < h - .35) { const f = 1 - .05 * Math.max(0, Math.cos(a * 14)); v.x *= f; v.z *= f; }
     if (broken && v.y > h - .6) { v.y -= Math.abs(nz(a * 2.2 + x, z)) * 1.4 + .1; }
   });
-  const m = mk(geo, MAT.stone, [x, 0, z], [R(-.04, .04), R(0, 6), R(-.04, .04)]); scene.add(m); return m;
+  const m = mk(geo, MAT.stone, [x, 0, z], [R(-.04, .04), R(0, 6), R(-.04, .04)]); scene.add(m); addCol(x, z, .82); return m;
 }
 
 function gothicArch() {
@@ -128,6 +135,7 @@ function gothicArch() {
   geo.translate(0, 0, -.65);
   const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * .22, uv.getY(i) * .22);
   const m = mk(geo, MAT.stone, [0, 0, -7]); scene.add(m);
+  for (const sx of [-1, 1]) for (const dz of [-.45, .45]) addCol(sx * 2.72, -7 + dz, .62);
   // pedras de topo quebradas e corrente pendurada
   for (let i = 0; i < 7; i++) scene.add(mk(new THREE.BoxGeometry(R(.4, .9), R(.3, .6), 1.4), MAT.stone, [R(-3, 3), R(9.4, 10.1) - Math.abs(i - 3) * .35, -7], [0, 0, R(-.3, .3)]));
   const chain = []; for (let i = 0; i < 26; i++) chain.push(V(1.2 + Math.sin(i * .2) * .05, 8.0 - i * .16, -6.9));
@@ -183,7 +191,7 @@ function swordField(n) {
   const im = new THREE.InstancedMesh(geo, MAT.rust, n); const mt = new THREE.Matrix4(), q = new THREE.Quaternion(); let k = 0;
   while (k < n) {
     const x = R(-16, 18), z = R(-9, 4.6);
-    if (Math.hypot(x, z) < 5 || Math.hypot(x - 7.8, z - 2.2) < 1.8 || Math.hypot(x + 7.6, z - 2.6) < 1.8 || Math.hypot(x + 8.5, z + 6) < 2 || (x < 2 && rnd() < .65)) continue;
+    if (inClear(x, z) || Math.hypot(x, z) < 5 || Math.hypot(x - 7.8, z - 2.2) < 1.8 || Math.hypot(x + 7.6, z - 2.6) < 1.8 || Math.hypot(x + 8.5, z + 6) < 2 || (x < 2 && rnd() < .65)) continue;
     q.setFromEuler(new THREE.Euler(R(-.35, .35), R(0, 6), R(-.35, .35)));
     mt.compose(V(x, R(-.25, .05), z), q, V(1, R(1.1, 1.5), 1).multiplyScalar(R(.9, 1.15))); im.setMatrixAt(k++, mt);
   }
@@ -194,15 +202,15 @@ function rocks(n) {
   const geo = new THREE.IcosahedronGeometry(1, 3); deform(geo, v => { const s = 1 + fbm(v.x * 1.3, v.y * 1.3, v.z * 1.3, 3) * .55; v.multiplyScalar(s); v.y *= .6; });
   const im = new THREE.InstancedMesh(geo, MAT.stone, n), mt = new THREE.Matrix4(), q = new THREE.Quaternion();
   for (let i = 0; i < n; i++) {
-    let x, z; do { x = R(-30, 30); z = R(-30, 14); } while ((z > 3 && Math.abs(x) < 22) || Math.hypot(x, z) < 5.5 || Math.hypot(x - 7.8, z - 2.2) < 2 || Math.hypot(x + 7.6, z - 2.6) < 2 || Math.hypot(x + 8.5, z + 6) < 2.4);
+    let x, z; do { x = R(-30, 30); z = R(-30, 14); } while (inClear(x, z, 1) || (z > 3 && Math.abs(x) < 22) || Math.hypot(x, z) < 5.5 || Math.hypot(x - 7.8, z - 2.2) < 2 || Math.hypot(x + 7.6, z - 2.6) < 2 || Math.hypot(x + 8.5, z + 6) < 2.4);
     q.setFromEuler(new THREE.Euler(R(0, 3), R(0, 3), R(0, 3))); const s = R(.2, 1) * (Math.hypot(x, z) > 15 ? 1.8 : 1);
-    mt.compose(V(x, -.05, z), q, V(s, s, s)); im.setMatrixAt(i, mt);
+    mt.compose(V(x, -.05, z), q, V(s, s, s)); im.setMatrixAt(i, mt); addCol(x, z, s * .95);
   }
   im.castShadow = im.receiveShadow = true; scene.add(im);
 }
 
 function banner(x, z, flip) {
-  const pole = mk(new THREE.CylinderGeometry(.06, .08, 6.4, 8), MAT.wood, [x, 3.2, z]); scene.add(pole);
+  const pole = mk(new THREE.CylinderGeometry(.06, .08, 6.4, 8), MAT.wood, [x, 3.2, z]); scene.add(pole); addCol(x, z, .2);
   scene.add(mk(new THREE.CylinderGeometry(.04, .04, 1.5, 6), MAT.wood, [x, 6.1, z + .02], [0, 0, Math.PI / 2]));
   scene.add(mk(new THREE.ConeGeometry(.09, .3, 6), MAT.brass, [x, 6.55, z]));
   const geo = new THREE.PlaneGeometry(1.25, 3.4, 8, 30); geo.translate(0, -1.7, 0);
@@ -345,17 +353,27 @@ function ground() {
   m.receiveShadow = true; scene.add(m);
 }
 
-function buildWorld() {
+function buildWorld(opt = {}) {
+  CLEAR = opt.clear || [];
   const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 48, 24), skyMaterial()); sky.renderOrder = -1; scene.add(sky);
   ground(); dais(); gothicArch(); mountains(); castle(); giant();
   [[-14, -6.5, 6.2], [5.7, -4.3, 4.4], [-11, -1.5, 3.2], [10.8, -3.4, 7.5], [-12.5, -10, 5], [12.8, -10.5, 3.6], [-4.4, -12.5, 8.4], [5.4, -13.5, 2.6], [-16, 2, 4], [16.5, 1.5, 5.5]]
     .forEach(([x, z, h]) => pillar(x, z, h));
   // colunas caídas
-  const fallen = (x, z, ry, l) => { const g = lathe([[.52, 0], [.52, l]], 24, 0); deform(g, (v) => { const a = Math.atan2(v.x, v.z); const f = 1 - .05 * Math.max(0, Math.cos(a * 14)); v.x *= f; v.z *= f; if (v.y > l - .5) v.y -= Math.abs(nz(a * 2, x)) * .8; }); scene.add(mk(g, MAT.stone, [x, .45, z], [0, ry, Math.PI / 2])); };
+  const fallen = (x, z, ry, l) => { const g = lathe([[.52, 0], [.52, l]], 24, 0); deform(g, (v) => { const a = Math.atan2(v.x, v.z); const f = 1 - .05 * Math.max(0, Math.cos(a * 14)); v.x *= f; v.z *= f; if (v.y > l - .5) v.y -= Math.abs(nz(a * 2, x)) * .8; }); scene.add(mk(g, MAT.stone, [x, .45, z], [0, ry, Math.PI / 2]));
+    for (let k = .3; k < l; k += .7) addCol(x - Math.cos(ry) * k, z + Math.sin(ry) * k, .56); };
   fallen(3.6, -9.5, .4, 4.2); fallen(-12.5, 5.5, 1.9, 3.4); fallen(-6.8, -8.6, 2.6, 2.6);
   [[-15, -4, 1.1], [14, -14, 1.3], [-9, -18, 1.4], [18, 6, 1], [-18.5, 10, 1.2], [21, -4, 1.5], [-23, -12, 1.6]].forEach(([x, z, s]) => deadTree(x, z, s));
   swordField(isMobile ? 70 : 150); rocks(isMobile ? 30 : 60);
   banner(-4.5, -6.25, false); banner(4.5, -6.25, true);
-  brazier(-2.35, .4, 1.25); brazier(2.35, .4, 1.25); brazier(-9.3, 0, -4.6);
+  (opt.braziers || [[-2.35, .4, 1.25, true, true], [2.35, .4, 1.25, true, true], [-9.3, 0, -4.6, true, true]]).forEach(a => brazier(...a));
   particles(); fogCards(); lightBeams();
+}
+
+function groundY(x, z) {
+  const r = Math.hypot(x, z);
+  if (r < 3.72) return .4;
+  if (r < 4.38) return .2;
+  const d = Math.hypot(x, z + 4);
+  return fbm(x * .04, z * .04, 1, 4) * 7 * sstep(16, 55, d) + fbm(x * .3, z * .3, 5, 2) * .18 * sstep(4.6, 7, r) - sstep(30, 90, d) * 2;
 }
