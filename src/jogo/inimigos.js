@@ -104,7 +104,7 @@ export function hitEnemy(e, A) {
   const front = Math.abs(angDiff(e.yaw, facing(e, pl))) < 1.25;
   if (e.def.shield && front && (e.state === 'idle' || e.state === 'chase' || e.state === 'return')) {
     const sp = V(e.pos.x + Math.sin(e.yaw) * .5, e.pos.y + 1.15, e.pos.z + Math.cos(e.yaw) * .5);
-    if (!A.heavy) { SFX.shield(); sparks(sp, 16, 3.2, .8); hitstop(.05); shake(.12); e.flash = .05; e.cd = Math.min(e.cd, .15); return 'bounce'; }
+    if (!A.heavy && !A.breaker) { SFX.shield(); sparks(sp, 16, 3.2, .8); hitstop(.05); shake(.12); e.flash = .05; e.cd = Math.min(e.cd, .15); return 'bounce'; }
     SFX.shield(); sparks(sp, 26, 4.5, .8); showBanner('Escudo quebrado', '', false, 1);
     e.hp -= A.dmg * .6; e.flash = .18; hitstop(.1); shake(.3);
     if (e.hp <= 0) { killEnemy(e); return 'kill'; }

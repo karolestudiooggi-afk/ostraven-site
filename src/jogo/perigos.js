@@ -3,15 +3,42 @@ import * as THREE from 'three';
 import { R, V, glow } from '../motor/util.js';
 import { scene } from '../motor/cena.js';
 import { COLLIDERS, groundY } from '../motor/mundo.js';
-import { G } from './estado.js';
+import { G, enemiesAlive } from './estado.js';
 import { SFX } from './audio.js';
-import { fireBandMat, firePillar, groundMark, shockRing, sparks } from './efeitos.js';
+import { fireBandMat, firePillar, groundMark, hitstop, shake, shockRing, sparks } from './efeitos.js';
+import { hitEnemy } from './inimigos.js';
 import { hurtPlayer } from './jogadora.js';
 import { surfY } from './fisica.js';
 
 const orbGeo = new THREE.SphereGeometry(.16, 14, 10);
 let orbMat = null;
-const PROJ = [], RINGS = [], RAIN = [];
+const PROJ = [], RINGS = [], RAIN = [], BOLTS = [], BURSTS = [];
+let boltMat = null;
+
+// ---------- golpes da jogadora que não são de arma ----------
+// fragmento de chama fria (Maeve): persegue o alvo devagar
+export function playerBolt(src, target, o) {
+  if (!boltMat) boltMat = glow(0x9fe8ff, 6);
+  const pl = G.pl, dir = target ? V(target.pos.x - src.x, target.pos.y + 1.1 * target.J.scale - src.y, target.pos.z - src.z) : V(Math.sin(pl.yaw), 0, Math.cos(pl.yaw));
+  const m = new THREE.Mesh(orbGeo, boltMat); m.scale.setScalar(.7); m.position.copy(src); scene.add(m);
+  BOLTS.push({ m, vel: dir.normalize().multiplyScalar(o.speed), target, life: 1.7, dmg: o.dmg, homing: o.homing, speed: o.speed });
+  SFX.bolt();
+}
+// dano em área (o fx diz como aparece)
+export function areaHit(x, z, r, dmg, fx) {
+  const y = surfY(x, z);
+  if (fx === 'slam') { shockRing(V(x, y, z), { k: 3, grow: 8, life: .5 }); sparks(V(x, y + .1, z), 34, 4.5, 0, .9); SFX.slam(); shake(.5); }
+  else if (fx === 'fire') { shockRing(V(x, y, z), { k: 3.4, grow: 9, life: .5 }); firePillar(x, y, z, r * .55, 2.4); sparks(V(x, y + .6, z), 46, 4.2, 0, 1.4); SFX.lantern(); shake(.35); }
+  else if (fx === 'frost') { shockRing(V(x, y, z), { color: [.45, .8, 1], k: 3, grow: 8, life: .5 }); firePillar(x, y, z, r * .55, 4.5, true); sparks(V(x, y + .4, z), 40, 4, 1, 1.6); SFX.frost(); shake(.4); }
+  let n = 0;
+  for (const e of enemiesAlive()) { if (e.hidden) continue; if (Math.hypot(e.pos.x - x, e.pos.z - z) < r + e.r) { hitEnemy(e, { dmg, heavy: true, breaker: true }); n++; } }
+  if (n) hitstop(.07);
+}
+// presságio: marca agora, explode depois
+export function playerBurst(x, z, r, dmg, delay) {
+  groundMark(x, surfY(x, z), z, r, delay, [.35, .75, 1]);
+  BURSTS.push({ x, z, r, dmg, t: -delay });
+}
 
 // orbe de brasa: sai da mão do incendiário e mira um pouco à frente da jogadora
 export function fireball(from, src, o = {}) {
@@ -49,6 +76,7 @@ export function ashRain(cx, cz, n = 6, delay = 1.3, spread = 5, from = null) {
 }
 
 export function clearHazards() {
+  for (const b of BOLTS) scene.remove(b.m); BOLTS.length = 0; BURSTS.length = 0;
   for (const p of PROJ) scene.remove(p.m); PROJ.length = 0;
   for (const r of RINGS) { scene.remove(r.m); r.m.geometry.dispose(); r.m.material.dispose(); } RINGS.length = 0;
   RAIN.length = 0;
@@ -56,6 +84,21 @@ export function clearHazards() {
 
 export function updateHazards(dt) {
   const pl = G.pl;
+  for (let i = BOLTS.length - 1; i >= 0; i--) {
+    const b = BOLTS[i], q = b.m.position; b.life -= dt;
+    const t = b.target && !b.target.dead && !b.target.hidden ? b.target : null;
+    if (t && b.homing) { const want = V(t.pos.x - q.x, t.pos.y + 1.1 * t.J.scale - q.y, t.pos.z - q.z).normalize().multiplyScalar(b.speed); b.vel.lerp(want, Math.min(1, dt * b.homing)).setLength(b.speed); }
+    q.addScaledVector(b.vel, dt);
+    if (Math.random() < dt * 50) sparks(q, 1, .4, 1, .3);
+    let done = b.life <= 0 || q.y < surfY(q.x, q.z) + .05;
+    if (!done) for (const c of COLLIDERS) if (Math.hypot(q.x - c.x, q.z - c.z) < c.r && q.y < 4) { done = true; break; }
+    if (!done) for (const e of enemiesAlive()) {
+      if (e.hidden) continue;
+      if (Math.hypot(e.pos.x - q.x, e.pos.z - q.z) < e.r + .2 && q.y > e.pos.y && q.y < e.pos.y + 2 * e.J.scale) { hitEnemy(e, { dmg: b.dmg }); SFX.bolthit(); done = true; break; }
+    }
+    if (done) { sparks(q, 12, 2.2, 1, 1); scene.remove(b.m); BOLTS.splice(i, 1); }
+  }
+  for (let i = BURSTS.length - 1; i >= 0; i--) { const b = BURSTS[i]; b.t += dt; if (b.t >= 0) { areaHit(b.x, b.z, b.r, b.dmg, 'frost'); BURSTS.splice(i, 1); } }
   for (let i = PROJ.length - 1; i >= 0; i--) {
     const p = PROJ[i], m = p.m; p.life -= dt; p.vel.y -= dt * 1.2; m.position.addScaledVector(p.vel, dt);
     if (Math.random() < dt * 40) sparks(m.position, 1, .5, 0, .4);

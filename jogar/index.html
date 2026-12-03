@@ -27,6 +27,7 @@
 
 <div id="hud" aria-live="polite">
   <div class="bars">
+    <div class="hero-tag" id="hero-tag"></div>
     <div class="bar" aria-label="Vida"><i class="lag" id="hp-lag"></i><i id="hp"></i></div>
     <div class="bar st" aria-label="Fôlego"><i id="st"></i></div>
     <div class="flasks"><svg viewBox="0 0 16 20" aria-hidden="true"><path fill="currentColor" d="M6 1h4v4l4 5v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7l4-5z"/></svg><span id="fl">3</span></div>
@@ -63,15 +64,23 @@
   <button class="tb" id="t-lock" type="button">Mirar</button>
 </div>
 
-<section class="screen" id="start" hidden>
-  <div class="card wide">
-    <h1 id="st-fase">Fase 1</h1>
-    <h2 id="st-nome">O Campo dos Juramentos</h2>
-    <p id="st-desc"></p>
-    <div class="row"><button class="btn" id="go" type="button">Começar</button><a class="btn ghost" href="/">Voltar ao site</a></div>
-    <h3 class="sec">Escolha a fase</h3>
+<section class="screen sel" id="start" hidden>
+  <div class="sel-panel">
+    <p class="kicker"><span id="st-fase">Fase 1</span> · <span id="st-nome">O Campo dos Juramentos</span></p>
+    <h1 class="sel-h">Escolha o portador</h1>
+    <div id="herois" class="herois" aria-label="Portadores"></div>
+    <article id="ficha" class="ficha" aria-live="polite">
+      <div class="f-top"><div><h2 id="f-nome"></h2><p class="f-tit" id="f-tit"></p></div><span class="chip" id="f-dif"></span></div>
+      <p class="f-frase" id="f-frase"></p>
+      <dl class="f-attr" id="f-attr"></dl>
+      <p class="f-meta"><b>Arma</b> <span id="f-arma"></span><br><b>Estilo</b> <span id="f-estilo"></span></p>
+      <ul class="f-golpes" id="f-golpes"></ul>
+    </article>
+    <div class="row left"><button class="btn" id="go" type="button">Começar</button><a class="btn ghost" href="/">Voltar ao site</a></div>
+    <h3 class="sec">Fase</h3>
+    <p id="st-desc" class="small desc"></p>
     <div id="fases" class="fases"></div>
-    <button class="assist-btn" type="button" aria-pressed="false">Modo assistido: <b>desligado</b><span>Metade do dano, golpes inimigos mais lentos, esquiva mais generosa, 5 frascos de cura e mira automática no chefe.</span></button>
+    <button class="assist-btn" type="button" aria-pressed="false">Modo assistido: <b>desligado</b><span>Metade do dano, golpes inimigos mais lentos, esquiva mais generosa, 2 frascos de cura a mais e mira automática no chefe.</span></button>
     <p class="small tip" id="st-dica"></p>
     <div class="keys" id="keys-desk">
       <div><b>W A S D</b> andar</div><div><b>Shift</b> correr</div>
@@ -79,7 +88,7 @@
       <div><b>Botão direito</b> defender</div><div><b>F</b> golpe forte</div>
       <div><b>Espaço</b> esquivar</div><div><b>R</b> beber brasa (cura)</div>
       <div><b>E</b> acender braseiro</div><div><b>Q</b> mirar no inimigo</div>
-      <div><b>H</b> mostrar/esconder teclas</div><div><b>Esc</b> pausa</div>
+      <div><b>H</b> mostrar/esconder teclas</div><div><b>← →</b> trocar de portador aqui</div>
     </div>
     <p class="small" id="keys-pad">Controle: analógicos movem e giram a câmera · RB atacar · RT golpe forte · LB defender · B esquivar · A interagir · X curar · R3 mirar · Select mostra as teclas.</p>
     <p class="small">Use fones de ouvido.</p>

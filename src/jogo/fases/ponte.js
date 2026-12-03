@@ -1,14 +1,13 @@
 // Fase 2 — A Ponte dos Enforcados
 import { world } from '../../motor/mundo.js';
 import { AREA, GALLOWS_Z, PERCH_Y, buildPonte } from '../../motor/cenarios/ponte.js';
-import { buildMonk, buildSeer } from '../../motor/personagens.js';
 import { G } from '../estado.js';
 import { SFX } from '../audio.js';
-import { shake, showBanner, talk } from '../efeitos.js';
+import { shake, showBanner } from '../efeitos.js';
 import { clampShapes } from '../fisica.js';
 import { ativarChefe, spawnEnemy } from '../inimigos.js';
 import { vitoria } from '../fluxo.js';
-import { chefeEspera, criarNPCs, updateNPCs, usavelBraseiro } from './comum.js';
+import { chefeEspera, criarNPCs, fala, updateNPCs, usavelBraseiro } from './comum.js';
 
 let lit = 0, npcs = [], gateK = 0, gateOpening = false, gateOpen = false, fight = false;
 const PRE = [AREA.start, AREA.deckA, AREA.bastA, AREA.bastB];
@@ -28,8 +27,8 @@ export default {
   build() {
     buildPonte();
     npcs = criarNPCs([
-      { ch: buildSeer(), x: 3.4, z: 9.2, ry: -2.3, name: 'Maeve', lines: ['Os Escudeiros aparam o golpe leve. Golpe forte (F) quebra o escudo — ou dê a volta e ataque pelo lado.', 'Os Incendiários atiram brasas de longe. Corra até eles, ou se esconda atrás da pedra.'] },
-      { ch: buildMonk(), x: -6.6, z: -7.4, ry: 2.2, name: 'Irmão Oderic', lines: ['Cada bastião guarda um braseiro. Com os dois acesos, a grade do portão sobe.', 'Quando a Corva sumir em penas, escute o grito: ela volta pelas suas costas. Role assim que ouvir.'] },
+      { id: 'maeve', x: 3.4, z: 9.2, ry: -2.3, lines: ['Os Escudeiros aparam o golpe leve. Golpe forte (F) quebra o escudo — ou dê a volta e ataque pelo lado.', 'Os Incendiários atiram brasas de longe. Corra até eles, ou se esconda atrás da pedra.'] },
+      { id: 'oderic', x: -6.6, z: -7.4, ry: 2.2, lines: ['Cada bastião guarda um braseiro. Com os dois acesos, a grade do portão sobe.', 'Quando a Corva sumir em penas, escute o grito: ela volta pelas suas costas. Role assim que ouvir.'] },
     ]);
     spawnEnemy('oco', 1.4, -1.5, .2);
     spawnEnemy('escudeiro', -.3, -6.4, 0);
@@ -57,7 +56,7 @@ export default {
     return `Acenda os braseiros dos bastiões · ${lit}/2`;
   },
   fog() { return Math.min(.055, Math.max(.02, .036 - lit * .005 + G.pl.deaths * .002 - (G.boss.dead ? .008 : 0))); },
-  intro() { setTimeout(() => talk('Maeve', 'A ponte guarda os que tentaram fugir da Cidadela. Olhe para eles e siga em frente.'), 2200); },
+  intro() { fala('maeve', 'A ponte guarda os que tentaram fugir da Cidadela, {voc}. Olhe para eles e siga em frente.'); },
   update(dt, t) {
     updateNPCs(npcs, t);
     if (gateOpening && gateK < 1) { gateK = Math.min(1, gateK + dt / 3.6); world.portcullis.position.y = 5.4 * (1 - (1 - gateK) ** 2); if (gateK > .45) gateOpen = true; }

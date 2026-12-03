@@ -24,7 +24,8 @@ src/
     main.js                  carrega a fase pedida, luzes, câmera e o laço principal
     estado.js                estado compartilhado e utilidades
     rig.js                   esqueleto articulado, IK dos braços, elmos, armas e poses
-    jogadora.js              Dama Ysolt: movimento, golpes, esquiva, defesa, cura, morte
+    herois.js                os 4 portadores jogáveis: modelo, ficha (atributos, golpes) e números de cada um
+    jogadora.js              o portador que você controla: movimento, golpes, esquiva, defesa, cura, morte
     inimigos.js              tipos de inimigo, ataques e a máquina de estados (chefes incluídos)
     perigos.js               orbes de brasa, anel de fogo, chuva de cinzas
     efeitos.js               faíscas, penas, anéis de choque, marcas de aviso, colunas de fogo
@@ -97,13 +98,26 @@ Aponte o domínio para a VPS e coloque um proxy na frente da porta 8080 (Nginx d
 
 ## A demonstração
 
-Abra `/jogar` e escolha a fase na tela inicial (todas liberadas). Também dá para ir direto: `/jogar#fase-1`, `/jogar#fase-2`, `/jogar#fase-3`.
+Abra `/jogar`, escolha o **portador** e a **fase** na tela inicial (tudo liberado). Também dá para ir direto: `/jogar#fase-1`, `/jogar#fase-2`, `/jogar#fase-3`.
 
 | Fase | Missão | Inimigos | Chefe |
 |---|---|---|---|
 | 1 · O Campo dos Juramentos | acender 3 braseiros para abrir o Arco | Ocos | **O Carcereiro do Arco** — varrida, golpe no chão com onda de choque, fúria abaixo de metade da vida |
 | 2 · A Ponte dos Enforcados | acender os braseiros dos 2 bastiões para erguer a grade do portão | Ocos, **Escudeiros** (aparam golpe leve de frente; golpe forte quebra o escudo), **Incendiários** (atiram orbes de brasa de longe), Cavaleiro Oco | **A Corva da Forca** — duas lâminas, investida, some em penas e reaparece pelas costas (grito e marca no chão avisam) |
 | 3 · A Cidadela Afogada | acender 3 braseiros da nave para abrir as portas do trono | todos os anteriores + **afogados** que sobem da água (bolhas avisam) | **Valdrek, o Rei Velado** — varrida, estocada em investida, golpe no chão com **anel de fogo** (role através dele); com metade da vida a lua sangra, ele chama dois afogados e faz **chover cinzas** (círculos no chão viram colunas de fogo) |
+
+### Os portadores
+
+A tela inicial mostra cada um em 3D, com ficha (história, atributos, arma, golpes e habilidade). Setas ← → trocam de portador. A escolha fica salva no navegador. Quem você escolhe não aparece como NPC: no lugar dele fica a Dama Ysolt, com as mesmas dicas.
+
+| Portador | Arma | Estilo | Golpe leve | Golpe forte | Esquiva | Habilidade |
+|---|---|---|---|---|---|---|
+| **Dama Ysolt** · A Juramentada | montante | equilibrada (fácil) | 2 cortes | golpe de cima, quebra escudo | rolamento | defender gasta menos fôlego |
+| **Hrolf** · O Carrasco Arrependido | machado de carrasco | pesado | machadadas que quebram escudo | **Golpe do Cadafalso**: tremor em área, não é interrompido | rolamento curto | 140 de vida |
+| **Irmão Oderic** · O Portador da Lanterna | cajado com lanterna | rápido | 3 golpes (o último é estocada) | **Lanterna Ardente**: explosão de fogo ao redor | rolamento longo | frascos curam mais e ele carrega 4 |
+| **Maeve** · A Vidente de Osso | cajado de cristal | à distância | fragmentos de chama fria que perseguem o alvo | **Presságio**: marca o chão e explode | **Passo de Névoa** (teleporte curto) | ataca de longe sem mirar |
+
+### Controles
 
 | Ação | Teclado/mouse | Controle | Celular |
 |---|---|---|---|
@@ -119,7 +133,7 @@ Abra `/jogar` e escolha a fase na tela inicial (todas liberadas). Também dá pa
 
 **Para quem está começando:**
 - Todo inimigo mostra um **losango vermelho** sobre a cabeça enquanto prepara o golpe: é a hora de rolar.
-- **Modo assistido** (tela inicial ou pausa, vale na hora): metade do dano, golpes inimigos mais lentos, esquiva mais generosa, fôlego volta mais rápido, 5 frascos de cura e mira automática no chefe.
+- **Modo assistido** (tela inicial ou pausa, vale na hora): metade do dano, golpes inimigos mais lentos, esquiva mais generosa, fôlego volta mais rápido, 2 frascos de cura a mais e mira automática no chefe.
 - Depois de uma queda, o chefe volta ao centro da arena e espera você se aproximar.
 
 Mecânicas: fôlego (ataques, esquivas e defesa gastam), brasas de cura recarregadas nos braseiros, braseiros viram ponto de retorno, a névoa fica mais densa a cada queda e recua a cada braseiro aceso, chefes com postura que quebra. O melhor tempo de cada fase fica salvo no navegador e o servidor registra as conclusões (`POST /api/fase`).

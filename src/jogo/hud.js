@@ -11,7 +11,7 @@ const _v = V();
 export function updateHUD(dt, camera) {
   const pl = G.pl, b = G.boss;
   const hpk = Math.max(0, pl.hp / pl.maxHp); hpLag = Math.max(hpk, hpLag - dt * .35);
-  H.hp.style.transform = `scaleX(${hpk})`; H.hpl.style.transform = `scaleX(${hpLag})`; H.st.style.transform = `scaleX(${Math.max(0, pl.stam / 100)})`;
+  H.hp.style.transform = `scaleX(${hpk})`; H.hpl.style.transform = `scaleX(${hpLag})`; H.st.style.transform = `scaleX(${Math.max(0, pl.stam / pl.maxStam)})`;
   H.fl.textContent = pl.flasks;
   if (b) {
     const bk = Math.max(0, b.hp / b.maxHp); bLag = Math.max(bk, bLag - dt * .25);

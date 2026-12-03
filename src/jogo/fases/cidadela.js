@@ -6,15 +6,14 @@ import { scene } from '../../motor/cena.js';
 import { addCol, world } from '../../motor/mundo.js';
 import { AREA, STATUES, THRONE, WATER_Y, buildCidadela } from '../../motor/cenarios/cidadela.js';
 import { boxGeo } from '../../motor/cenarios/pecas.js';
-import { buildExecutioner, buildMonk } from '../../motor/personagens.js';
 import { G } from '../estado.js';
 import { SFX } from '../audio.js';
-import { shake, showBanner, talk } from '../efeitos.js';
+import { shake, showBanner } from '../efeitos.js';
 import { clampShapes } from '../fisica.js';
 import { ativarChefe, spawnEnemy } from '../inimigos.js';
 import { P, applyPose, buildRig } from '../rig.js';
 import { vitoria } from '../fluxo.js';
-import { chefeEspera, criarNPCs, updateNPCs, usavelBraseiro } from './comum.js';
+import { chefeEspera, criarNPCs, fala, updateNPCs, usavelBraseiro } from './comum.js';
 
 let lit = 0, npcs = [], doorK = 0, doorsOpening = false, doorsOpen = false, fight = false;
 const PRE = [AREA.nave], POST = [AREA.nave, AREA.door, AREA.apse];
@@ -53,8 +52,8 @@ export default {
     const sm = new THREE.MeshStandardMaterial({ color: 0x67625c, roughness: .93 });
     STATUES.forEach(([x, z]) => estatua(x, z, x < 0 ? Math.PI / 2 : -Math.PI / 2, 1.45, sm));
     npcs = criarNPCs([
-      { ch: buildExecutioner(), x: 3.1, z: 12.2, ry: -2.5, name: 'Hrolf', lines: ['Quando o Rei bater a lâmina no chão, o fogo corre em anel. Role através dele — não fuja dele.', 'A água esconde os afogados. Se ela borbulhar perto de você, recue e espere eles subirem.'] },
-      { ch: buildMonk(), x: -7.3, z: -20.6, ry: 1.9, name: 'Irmão Oderic', lines: ['Três braseiros na nave. Com os três acesos, as portas do trono se abrem.', 'Quando a lua sangrar, ele chama cinzas do céu. Onde o círculo arder no chão, não fique.'] },
+      { id: 'hrolf', x: 3.1, z: 12.2, ry: -2.5, lines: ['Quando o Rei bater a lâmina no chão, o fogo corre em anel. Role através dele — não fuja dele.', 'A água esconde os afogados. Se ela borbulhar perto de você, recue e espere eles subirem.'] },
+      { id: 'oderic', x: -7.3, z: -20.6, ry: 1.9, lines: ['Três braseiros na nave. Com os três acesos, as portas do trono se abrem.', 'Quando a lua sangrar, ele chama cinzas do céu. Onde o círculo arder no chão, não fique.'] },
     ]);
     spawnEnemy('oco', 1.6, 2.4, 0);
     spawnEnemy('escudeiro', 0, -4, 0);
@@ -85,7 +84,7 @@ export default {
     return `Acenda os braseiros da nave · ${lit}/3`;
   },
   fog() { return Math.min(.05, Math.max(.02, .034 - lit * .004 + G.pl.deaths * .002 - (G.boss.dead ? .008 : 0))); },
-  intro() { setTimeout(() => talk('Hrolf', 'A Cidadela afundou com o rei dentro. Ainda ouço a coroa dele raspando o trono.'), 2200); },
+  intro() { fala('hrolf', 'A Cidadela afundou com o rei dentro, {voc}. Ainda ouço a coroa dele raspando o trono.'); },
   update(dt, t) {
     updateNPCs(npcs, t);
     if (doorsOpening && doorK < 1) {

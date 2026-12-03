@@ -22,7 +22,7 @@ button{font:inherit}
 
 /* telas */
 .screen{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top)) 18px 20px;background:radial-gradient(ellipse at 50% 45%,rgba(3,4,5,.35),rgba(3,4,5,.9) 75%);overflow:auto}
-.screen[hidden]{display:none}
+.screen[hidden]{display:none!important}
 .card{width:min(680px,100%);text-align:center}
 .card.wide{width:min(820px,100%)}
 .sec{font:500 22px/1.1 'Grenze Gotisch',Georgia,serif;color:#d8cdbb;margin:26px 0 10px}
@@ -104,7 +104,7 @@ button{font:inherit}
 .btn:disabled{opacity:.4;cursor:default}
 
 /* painel de teclas (H) */
-#ajuda{position:absolute;left:max(18px,env(safe-area-inset-left));top:calc(max(16px,env(safe-area-inset-top)) + 70px);width:min(300px,40vw);padding:12px 14px;background:rgba(5,6,8,.66);border:1px solid var(--line);font:400 14px/1.4 'Grenze',Georgia,serif;color:#d8cdbb;opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s}
+#ajuda{position:absolute;left:max(18px,env(safe-area-inset-left));top:calc(max(16px,env(safe-area-inset-top)) + 92px);width:min(300px,40vw);padding:12px 14px;background:rgba(5,6,8,.66);border:1px solid var(--line);font:400 14px/1.4 'Grenze',Georgia,serif;color:#d8cdbb;opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s}
 #ajuda.on{opacity:1;transform:none}
 #ajuda b{color:var(--ink);font-weight:600}
 #ajuda ul{list-style:none;margin:8px 0 6px;padding:0;display:grid;gap:3px}
@@ -113,3 +113,46 @@ button{font:inherit}
 .no-help #ajuda{display:none}
 @media (max-width:760px){.fases{grid-template-columns:1fr}}
 @media (max-height:560px){#ajuda{display:none}}
+
+/* escolha do portador: painel à esquerda, o personagem em 3D à direita */
+.screen.sel{display:flex;align-items:stretch;justify-content:flex-start;padding:0;background:linear-gradient(90deg,rgba(3,4,5,.94) 0,rgba(3,4,5,.84) 34%,rgba(3,4,5,.25) 54%,rgba(3,4,5,0) 66%)}
+.sel-panel{width:min(560px,50vw);height:100%;overflow:auto;padding:max(22px,env(safe-area-inset-top)) 30px 28px max(30px,env(safe-area-inset-left));text-align:left;scrollbar-width:thin}
+.kicker{margin:0 0 4px;font:600 13px 'Grenze',Georgia,serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ember)}
+.sel-h{font:700 clamp(38px,4.6vw,56px)/1 'Grenze Gotisch',Georgia,serif;margin:0 0 14px;color:#f2ecdf;text-shadow:0 6px 30px rgba(0,0,0,.7)}
+.herois{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.heroi{display:grid;gap:1px;align-content:start;text-align:left;padding:10px 10px 9px;min-height:64px;background:rgba(8,9,12,.62);border:1px solid var(--line);color:var(--ink);cursor:pointer;transition:border-color .2s,background .2s}
+.heroi:hover,.heroi:focus-visible{border-color:rgba(227,162,74,.7)}
+.heroi[aria-pressed="true"]{border-color:rgba(212,68,75,.9);background:rgba(70,14,18,.55)}
+.heroi .n{font:500 19px/1.05 'Grenze Gotisch',Georgia,serif}
+.heroi .t{font:400 12.5px/1.25 'Grenze',Georgia,serif;color:var(--mut)}
+.ficha{padding:14px 16px 10px;background:rgba(8,9,12,.58);border:1px solid var(--line);margin-bottom:14px}
+.f-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.ficha h2{font:700 28px/1 'Grenze Gotisch',Georgia,serif;margin:0;color:#f2ecdf}
+.f-tit{margin:3px 0 0;font:400 15px 'Grenze',Georgia,serif;color:var(--ember)}
+.chip{flex:none;font:600 12px 'Grenze',Georgia,serif;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border:1px solid rgba(235,229,216,.3);color:#d8cdbb}
+.f-frase{margin:10px 0 10px;font:italic 400 16.5px/1.4 'EB Garamond',Georgia,serif;color:#ddd5c7}
+.f-attr{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px;align-items:center}
+.f-attr dt{font:400 14px 'Grenze',Georgia,serif;color:var(--mut)}
+.f-attr dd{margin:0;display:flex;gap:4px}
+.f-attr dd i{display:block;width:100%;max-width:38px;height:7px;background:rgba(235,229,216,.13);border:1px solid rgba(235,229,216,.16)}
+.f-attr dd i.on{background:linear-gradient(90deg,#8e1d25,#c8443b);border-color:rgba(212,68,75,.6)}
+.f-meta{margin:0 0 8px;font:400 15px/1.45 'EB Garamond',Georgia,serif;color:#ddd5c7}
+.f-meta b{font:600 13px 'Grenze',Georgia,serif;color:var(--mut);letter-spacing:.04em;margin-right:4px}
+.f-golpes{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.f-golpes li{font:400 15px/1.35 'EB Garamond',Georgia,serif;color:#ddd5c7}
+.f-golpes b{font:600 14px 'Grenze',Georgia,serif;color:var(--ink);margin-right:4px}
+.row.left{justify-content:flex-start}
+.sel .sec{margin-top:22px}
+.sel .desc{margin:0 0 10px;max-width:none}
+.sel .fases{grid-template-columns:1fr}
+.sel .assist-btn,.sel .keys{max-width:none;margin-left:0}
+.sel .keys{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}
+.sel .keys b{min-width:5.6em}
+.sel .small{text-align:left}
+.hero-tag{font:500 15px 'Grenze',Georgia,serif;color:#e8dfcf;text-shadow:0 1px 8px #000;margin-bottom:2px}
+@media (max-width:760px){
+  .screen.sel{flex-direction:column;justify-content:flex-end;background:linear-gradient(0deg,rgba(3,4,5,.96) 0,rgba(3,4,5,.9) 52%,rgba(3,4,5,0) 66%)}
+  .sel-panel{width:100%;height:auto;max-height:60vh;padding:16px 16px max(16px,env(safe-area-inset-bottom))}
+  .herois{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sel-h{font-size:34px}
+}

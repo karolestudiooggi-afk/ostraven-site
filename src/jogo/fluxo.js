@@ -4,6 +4,9 @@ import { SFX, initAudio, music, resumeAudio, setSound, soundOn, suspendAudio } f
 import { hooks, lockPointer } from './entrada.js';
 import { showBanner } from './efeitos.js';
 import { FASES } from './fases/lista.js';
+import { HEROIS, ORDEM } from './herois.js';
+import { trocarHeroi } from './jogadora.js';
+import { refazerNPCs } from './fases/comum.js';
 
 export const fmt = s => { s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const bestKey = id => `f${id}-best`;
@@ -12,14 +15,52 @@ export function irPara(id) { history.replaceState(null, '', location.pathname + 
 function setAssist(v) {
   G.assist = v; pref.set('assistido', v);
   document.querySelectorAll('.assist-btn').forEach(b => { b.setAttribute('aria-pressed', String(v)); b.querySelector('b').textContent = v ? 'ligado' : 'desligado'; });
-  const pl = G.pl; if (pl) { const m = v ? 5 : 3; pl.flasks = Math.max(0, Math.min(m, pl.flasks + (m - pl.maxFlasks))); pl.maxFlasks = m; }
+  const pl = G.pl; if (pl && G.heroi) { const m = G.heroi.flasks + (v ? 2 : 0); pl.flasks = Math.max(0, Math.min(m, pl.flasks + (m - pl.maxFlasks))); pl.maxFlasks = m; }
 }
 export function setHelp(v) { pref.set('ajuda', v); $('#ajuda').classList.toggle('on', v); }
 
+// ---------- escolha do portador ----------
+function renderFicha() {
+  const h = G.heroi;
+  $('#f-nome').textContent = h.nome; $('#f-tit').textContent = h.titulo; $('#f-dif').textContent = h.dificuldade;
+  $('#f-frase').textContent = h.frase; $('#f-arma').textContent = h.arma; $('#f-estilo').textContent = h.estilo;
+  const dl = $('#f-attr'); dl.replaceChildren();
+  for (const [k, v] of h.atributos) {
+    const dt = document.createElement('dt'); dt.textContent = k;
+    const dd = document.createElement('dd'); dd.setAttribute('aria-label', `${k}: ${v} de 5`);
+    for (let i = 1; i <= 5; i++) { const b = document.createElement('i'); if (i <= v) b.className = 'on'; dd.append(b); }
+    dl.append(dt, dd);
+  }
+  const ul = $('#f-golpes'); ul.replaceChildren();
+  for (const [k, v] of h.golpes) { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = k + '.'; li.append(b, document.createTextNode(' ' + v)); ul.append(li); }
+  document.querySelectorAll('.heroi').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === h.id)));
+  $('#hero-tag').textContent = `${h.curto} · ${h.titulo}`;
+}
+export function escolherHeroi(id) {
+  if (!HEROIS[id] || (G.heroi && G.heroi.id === id)) return;
+  trocarHeroi(id); pref.set('heroi', id); refazerNPCs(); renderFicha(); SFX.tick();
+}
+function setupHerois() {
+  const box = $('#herois'); box.replaceChildren();
+  for (const id of ORDEM) {
+    const h = HEROIS[id], b = document.createElement('button'); b.type = 'button'; b.className = 'heroi'; b.dataset.id = id;
+    b.innerHTML = '<span class="n"></span><span class="t"></span>'; b.querySelector('.n').textContent = h.curto; b.querySelector('.t').textContent = h.titulo;
+    b.addEventListener('click', () => escolherHeroi(id)); box.append(b);
+  }
+  addEventListener('keydown', e => {
+    if (G.game !== 'menu' || $('#start').hidden) return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const i = ORDEM.indexOf(G.heroi.id), n = ORDEM.length;
+    escolherHeroi(ORDEM[(i + (e.key === 'ArrowRight' ? 1 : n - 1)) % n]); e.preventDefault();
+  });
+  renderFicha();
+}
+
 export function setupScreens(info) {
+  setupHerois();
   const f = G.fase;
   document.title = `Ostraven — ${info.titulo}: ${info.nome}`;
-  $('#st-fase').textContent = info.titulo; $('#st-nome').textContent = info.nome; $('#st-desc').textContent = f.desc;
+  $('#st-fase').textContent = info.titulo; $('#st-nome').textContent = info.nome; $('#st-desc').textContent = `${info.nome}. ${f.desc}`;
   $('#st-dica').textContent = f.dica || '';
   // lista de fases (todas liberadas)
   const list = $('#fases'); list.replaceChildren();
@@ -53,6 +94,7 @@ export function startGame() {
   if (G.game !== 'menu') return;
   initAudio();
   $('#start').hidden = true; $('#hud').classList.add('on'); document.documentElement.classList.add('playing');
+  if (G.onStart) G.onStart();
   G.game = 'play'; G.tStart = G.now; G.introCam = 2.6;
   lockPointer();
   if (G.fase.intro) G.fase.intro();
@@ -87,5 +129,4 @@ async function showEnd() {
     const r = await fetch('/api/fase', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fase: f.id, tempo_seg: Math.round(secs), mortes: pl.deaths, assistido: G.assist }) });
     const j = await r.json(); if (r.ok && j.ok) rk.textContent += ` Entre ${j.total} vigílias concluídas nesta fase, a sua foi a ${j.posicao}ª mais rápida.`;
   } catch (e) { }
-  void info;
 }

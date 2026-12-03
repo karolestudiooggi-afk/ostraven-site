@@ -74,6 +74,11 @@ export const SFX = {
   eclipse: () => { tone(41, 4, { type: 'sawtooth', f2: 36, g: .25, at: 1.2, bus: master }); tone(61.7, 4, { type: 'triangle', g: .12, at: 1.4, bus: master }); },
   win: () => { [220, 277.2, 329.6, 440].forEach((f, i) => tone(f, 4, { g: .07, at: 1.2, delay: i * .15, bus: master })); },
   tick: () => tone(880, .08, { g: .05 }),
+  bolt: () => { noise(.28, { f: 2400, f2: 5200, q: 2.5, g: .16, at: .02 }); tone(1180, .25, { type: 'triangle', f2: 620, g: .05 }); },
+  bolthit: () => { noise(.2, { f: 4200, f2: 1500, q: 1.4, g: .2 }); tone(920, .3, { f2: 460, g: .06 }); },
+  blink: () => { noise(.35, { f: 5200, f2: 900, q: 2, g: .14 }); tone(1500, .3, { type: 'triangle', f2: 500, g: .04 }); },
+  frost: () => { noise(.9, { f: 6000, f2: 700, q: .8, g: .35 }); tone(130, .7, { f2: 60, g: .35 }); [1600, 2400, 3300].forEach((f, i) => tone(f, .8, { g: .04 / (i + 1), delay: .02 })); },
+  lantern: () => { noise(.8, { f: 200, f2: 2600, type: 'lowpass', g: .5, at: .05 }); tone(90, .6, { f2: 45, g: .4 }); },
 };
 
 export function drum(dt) {

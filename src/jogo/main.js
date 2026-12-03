@@ -4,11 +4,12 @@ import { R, V, WIND, buildMaterials, isMobile, lerp, sanitizeNormals, tick } fro
 import { scene } from '../motor/cena.js';
 import { MOON_DIR, SKY_U, groundY, world } from '../motor/mundo.js';
 import { criarAmbiente, criarPos, criarRenderer } from '../motor/render.js';
-import { G, $, dist, easeIO, enemiesAlive, turnTo, facing } from './estado.js';
+import { G, $, dist, easeIO, enemiesAlive, turnTo, facing, pref } from './estado.js';
 import { drum, music } from './audio.js';
 import { IN, gatherInput, initInput, press, take } from './entrada.js';
 import { initFx, updateFx } from './efeitos.js';
 import { criarJogadora, respawn, softTarget, updatePlayer } from './jogadora.js';
+import { HEROIS } from './herois.js';
 import { prepMats, updateEnemy } from './inimigos.js';
 import { updateHazards } from './perigos.js';
 import { setupScreens, startGame } from './fluxo.js';
@@ -40,7 +41,7 @@ step(2, 'Forjando o aço e a pedra…'); await tick();
 buildMaterials(); prepMats();
 step(3, `Erguendo ${info.nome}…`); await tick();
 F.build();
-criarJogadora(...F.spawn);
+criarJogadora(HEROIS[pref.get('heroi', 'ysolt')] ? pref.get('heroi', 'ysolt') : 'ysolt', ...F.spawn);
 sanitizeNormals(scene);
 
 // ---------- luzes e pós ----------
@@ -55,8 +56,6 @@ moonL.shadow.bias = -.0008; moonL.shadow.normalBias = .05; scene.add(moonL, moon
 const fill = new THREE.DirectionalLight(0x6a7a9c, F.fill || .6); fill.position.set(-4, 3, 10); scene.add(fill);
 const LDIR = F.lightDir ? V(...F.lightDir).normalize() : MOON_DIR;
 const { composer, final: FINAL, resize: posResize } = criarPos(renderer, scene, camera);
-camera.position.set(F.introFrom[0], F.introFrom[1], F.introFrom[2]);
-
 initFx(); initInput(canvas); initHUD(); setupScreens(info);
 
 // ---------- mira ----------
@@ -69,6 +68,7 @@ function toggleLock() {
 
 // ---------- câmera ----------
 const camGoal = V(), camLookV = V(0, 1.5, 10), _tgt = V(), _intro = V(...F.introFrom);
+G.onStart = () => { _intro.copy(camera.position); G.pl.yaw = SY; G.cam.yaw = SY; };
 function updateCamera(dt) {
   const pl = G.pl, C = G.cam, lt = G.lockT && !G.lockT.hidden ? G.lockT : null;
   const tgt = _tgt.set(pl.pos.x, pl.pos.y + 1.55, pl.pos.z);
@@ -85,6 +85,21 @@ function updateCamera(dt) {
   camLookV.lerp(V(tgt.x + fx * 2, tgt.y - .1, tgt.z + fz * 2), 1 - Math.exp(-dt * 14));
   if (G.shakeK > 0) { camera.position.x += R(-1, 1) * G.shakeK * .12; camera.position.y += R(-1, 1) * G.shakeK * .1; G.shakeK = Math.max(0, G.shakeK - dt * 2.5); }
   camera.lookAt(camLookV);
+}
+
+// ---------- vitrine do portador (tela de escolha) ----------
+const SY = F.spawn[2], SF = V(Math.sin(SY), 0, Math.cos(SY)), SR = V(-Math.cos(SY), 0, Math.sin(SY)), UPV = V(0, 1, 0);
+function vitrineAlvo(out, look) {
+  const P = G.pl.pos, narrow = innerWidth < 760 || innerHeight > innerWidth;
+  if (narrow) { out.copy(P).addScaledVector(SF, -4.8).addScaledVector(UPV, 1.8); look.copy(P).addScaledVector(UPV, .5); }
+  else { out.copy(P).addScaledVector(SF, -3.7).addScaledVector(SR, -.6).addScaledVector(UPV, 1.38); look.copy(P).addScaledVector(UPV, 1.06).addScaledVector(SR, -1.02); }
+}
+const _vp = V(), _vl = V();
+vitrineAlvo(_vp, _vl); camera.position.copy(_vp);
+function vitrine(t, dt) {
+  const p = G.pl; p.yaw = SY + Math.PI + Math.sin(t * .35) * .22;
+  vitrineAlvo(_vp, _vl); const k = 1 - Math.exp(-dt * 5);
+  camera.position.lerp(_vp, k); camLookV.lerp(_vl, k); camera.lookAt(camLookV);
 }
 
 // ---------- laço ----------
@@ -114,7 +129,7 @@ function frame() {
     updateHazards(dt);
     if (pl.dead) { G.deadT += rdt; if (G.deadT > 3.6) respawn(); }
     if (window.__dbg && window.__dbg.cam) { camera.position.copy(window.__dbg.cam.p); camera.lookAt(window.__dbg.cam.t); } else updateCamera(rdt);
-  } else F.menuCam(t, camera);
+  } else { updatePlayer(dt); vitrine(t, rdt); }
   F.update(rdt, t);
   // braseiros e fogo
   for (const b of world.braziers) { const tk = b.lit ? 1 : 0; if (Math.abs(b.k - tk) > .001) { b.k = lerp(b.k, tk, Math.min(1, rdt * 1.6)); b.apply(); } }
@@ -131,11 +146,13 @@ function frame() {
   for (const u of world.update) u(t);
   G.flashKick = Math.max(0, G.flashKick - rdt * 1.5); SKY_U.uFlash.value = G.flashKick; FINAL.uniforms.uFlash.value = G.flashKick * .6; moonL.intensity = moonI + G.flashKick * 8;
   G.hurtK = Math.max(pl.dead ? .9 : 0, G.hurtK - rdt * 1.4, pl.hp < 30 && !pl.dead ? .25 + .1 * Math.sin(t * 4) : 0); FINAL.uniforms.uHurt.value = G.hurtK;
-  plLight.position.set(pl.pos.x - Math.sin(pl.yaw) * .6, pl.pos.y + 2.1, pl.pos.z - Math.cos(pl.yaw) * .6);
+  const hl = G.heroi.luz; if (plLight.userData.h !== G.heroi) { plLight.userData.h = G.heroi; plLight.color.setHex(hl[0]); plLight.intensity = hl[1]; }
+  if (G.game === 'menu') plLight.position.copy(camera.position).sub(pl.pos).setY(0).normalize().multiplyScalar(1.4).add(pl.pos).setY(pl.pos.y + 2.2);
+  else plLight.position.set(pl.pos.x - Math.sin(pl.yaw) * .6, pl.pos.y + 2.1, pl.pos.z - Math.cos(pl.yaw) * .6);
   // a sombra da lua acompanha a jogadora (no menu, a câmera)
-  const fo = G.game === 'menu' ? camera.position : pl.pos;
+  const fo = pl.pos;
   moonL.target.position.set(fo.x, 0, fo.z); moonL.position.copy(LDIR).multiplyScalar(40).add(moonL.target.position);
-  const fadeGoal = pl.dead && G.deadT > 2.6 ? 0 : (G.game === 'menu' ? .55 : 1);
+  const fadeGoal = pl.dead && G.deadT > 2.6 ? 0 : (G.game === 'menu' ? .92 : 1);
   G.fadeT = lerp(G.fadeT, fadeGoal, Math.min(1, rdt * (fadeGoal < G.fadeT ? 2.5 : 1.2))); FINAL.uniforms.uFade.value = G.fadeT;
   FINAL.uniforms.uTime.value = t;
   if (G.game === 'play') updateHUD(rdt, camera);

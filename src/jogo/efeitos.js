@@ -76,22 +76,22 @@ export function groundMark(x, y, z, r, dur, color = [1, .2, .06]) {
 }
 
 // ---------- fogo (paredes e colunas) ----------
-export function fireBandMat() {
+export function fireBandMat(cold = false) {
   return new THREE.ShaderMaterial({
-    uniforms: { uTime: WIND.uTime, uA: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    uniforms: { uTime: WIND.uTime, uA: { value: 1 }, uC1: { value: cold ? new THREE.Color(.1, .35, .9) : new THREE.Color(.85, .14, .02) }, uC2: { value: cold ? new THREE.Color(.65, .95, 1) : new THREE.Color(1, .62, .22) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: NOISE_GLSL + `uniform float uTime, uA; varying vec2 vUv;
+    fragmentShader: NOISE_GLSL + `uniform float uTime, uA; uniform vec3 uC1, uC2; varying vec2 vUv;
       void main(){ float n = fbm3(vec3(vUv.x*18., vUv.y*2.6 - uTime*3.2, uTime*.5));
         float f = smoothstep(1., 0., vUv.y + (n - .5)*.9) * smoothstep(0., .1, vUv.y);
-        vec3 c = mix(vec3(.85,.14,.02), vec3(1.,.62,.22), smoothstep(.3,.9,f));
+        vec3 c = mix(uC1, uC2, smoothstep(.3,.9,f));
         gl_FragColor = vec4(c * f * 2.6 * uA, 1.); }`,
   });
 }
 const pillars = [];
-export function firePillar(x, y, z, r = 1.2, h = 6) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(r * .7, r, h, 28, 1, true), fireBandMat());
+export function firePillar(x, y, z, r = 1.2, h = 6, cold = false) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r * .7, r, h, 28, 1, true), fireBandMat(cold));
   m.geometry.translate(0, h / 2, 0); m.position.set(x, y, z); m.renderOrder = 6; scene.add(m);
-  pillars.push({ m, t: 0 }); sparks(V(x, y + .3, z), 26, 3.5, 0, 2.2);
+  pillars.push({ m, t: 0 }); sparks(V(x, y + .3, z), 26, 3.5, cold ? 1 : 0, 2.2);
   return m;
 }
 
