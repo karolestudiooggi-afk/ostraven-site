@@ -29,7 +29,7 @@ export function areaHit(x, z, r, dmg, fx) {
   const y = surfY(x, z);
   if (fx === 'slam') { shockRing(V(x, y, z), { k: 3, grow: 8, life: .5 }); sparks(V(x, y + .1, z), 34, 4.5, 0, .9); SFX.slam(); shake(.5); }
   else if (fx === 'fire') { shockRing(V(x, y, z), { k: 3.4, grow: 9, life: .5 }); firePillar(x, y, z, r * .55, 2.4); sparks(V(x, y + .6, z), 46, 4.2, 0, 1.4); SFX.lantern(); shake(.35); }
-  else if (fx === 'frost') { shockRing(V(x, y, z), { color: [.45, .8, 1], k: 3, grow: 8, life: .5 }); firePillar(x, y, z, r * .55, 4.5, true); sparks(V(x, y + .4, z), 40, 4, 1, 1.6); SFX.frost(); shake(.4); }
+  else if (fx === 'frost') { shockRing(V(x, y, z), { color: [.45, .8, 1], k: 3, grow: 8, life: .5 }); firePillar(x, y, z, r * .55, 4.5, 'frio'); sparks(V(x, y + .4, z), 40, 4, 1, 1.6); SFX.frost(); shake(.4); }
   let n = 0;
   for (const e of enemiesAlive()) { if (e.hidden) continue; if (Math.hypot(e.pos.x - x, e.pos.z - z) < r + e.r) { hitEnemy(e, { dmg, heavy: true, breaker: true }); n++; } }
   if (n) hitstop(.07);
@@ -41,15 +41,16 @@ export function playerBurst(x, z, r, dmg, delay) {
 }
 
 // orbe de brasa: sai da mão do incendiário e mira um pouco à frente da jogadora
+const orbMats = {};
 export function fireball(from, src, o = {}) {
-  if (!orbMat) orbMat = glow(0xff7a2a, 6);
+  const cor = o.color || 0xff7a2a; if (!orbMats[cor]) orbMats[cor] = glow(cor, 6); orbMat = orbMats[cor];
   const pl = G.pl, spd = (o.speed || 11) * (G.assist ? .8 : 1);
   const tgt = V(pl.pos.x, pl.pos.y + 1.1, pl.pos.z);
   const lead = Math.min(.5, src.distanceTo(tgt) / spd) * .6;
   if (pl.spd > .5) tgt.add(V(Math.sin(pl.yaw), 0, Math.cos(pl.yaw)).multiplyScalar(pl.spd * lead));
   const vel = tgt.sub(src).normalize().multiplyScalar(spd);
   const m = new THREE.Mesh(orbGeo, orbMat); m.position.copy(src); scene.add(m);
-  PROJ.push({ m, vel, life: 2.8, dmg: o.dmg || 16, from });
+  PROJ.push({ m, vel, life: o.life || 2.8, dmg: o.dmg || 16, from, homing: o.homing || 0, speed: spd, cool: !!o.color });
   SFX.fireball();
 }
 function explode(p, i) { sparks(p.m.position, 22, 3.2, 0, 1.2); shockRing(p.m.position, { k: 2, grow: 5, life: .35 }); SFX.boom(); scene.remove(p.m); PROJ.splice(i, 1); }
@@ -64,13 +65,16 @@ export function fireRing(x, z, o = {}) {
 }
 
 // chuva de cinzas: marcas no chão que viram colunas de fogo
-export function ashRain(cx, cz, n = 6, delay = 1.3, spread = 5, from = null) {
+export function ashRain(cx, cz, n = 6, delay = 1.3, spread = 5, from = null, o = {}) {
+  const pal = o.pal || 'fogo', mc = { fogo: [1, .2, .06], violeta: [.7, .25, 1], luz: [1, .85, .4], frio: [.35, .75, 1] }[pal];
   const pts = [[cx, cz]];
-  for (let i = 1; i < n; i++) { let x, z, ok, tries = 0; do { const a = R(0, 6.28), r = R(1.8, spread); x = cx + Math.sin(a) * r; z = cz + Math.cos(a) * r; ok = pts.every(([px, pz]) => Math.hypot(px - x, pz - z) > 2.1); } while (!ok && ++tries < 12); pts.push([x, z]); }
+  // nenhuma coluna nasce em cima da câmera (ela lavaria a tela de luz)
+  const cam = G.camera ? G.camera.position : null, longeCam = (x, z) => !cam || Math.hypot(x - cam.x, z - cam.z) > 3.2;
+  for (let i = 1; i < n; i++) { let x, z, ok, tries = 0; do { const a = R(0, 6.28), r = R(1.8, spread); x = cx + Math.sin(a) * r; z = cz + Math.cos(a) * r; ok = longeCam(x, z) && pts.every(([px, pz]) => Math.hypot(px - x, pz - z) > 2.1); } while (!ok && ++tries < 16); if (ok) pts.push([x, z]); }
   pts.forEach(([x, z], i) => {
     const d = delay + i * .12, y = surfY(x, z);
-    groundMark(x, y, z, 1.35, d);
-    RAIN.push({ x, z, y, t: -d, done: false, from });
+    groundMark(x, y, z, 1.35, d, mc);
+    RAIN.push({ x, z, y, t: -d, done: false, from, pal, dmg: o.dmg || 26 });
   });
   SFX.warn();
 }
@@ -100,8 +104,11 @@ export function updateHazards(dt) {
   }
   for (let i = BURSTS.length - 1; i >= 0; i--) { const b = BURSTS[i]; b.t += dt; if (b.t >= 0) { areaHit(b.x, b.z, b.r, b.dmg, 'frost'); BURSTS.splice(i, 1); } }
   for (let i = PROJ.length - 1; i >= 0; i--) {
-    const p = PROJ[i], m = p.m; p.life -= dt; p.vel.y -= dt * 1.2; m.position.addScaledVector(p.vel, dt);
-    if (Math.random() < dt * 40) sparks(m.position, 1, .5, 0, .4);
+    const p = PROJ[i], m = p.m; p.life -= dt;
+    if (p.homing && !pl.dead) { const want = V(pl.pos.x - m.position.x, pl.pos.y + 1.1 - m.position.y, pl.pos.z - m.position.z).normalize().multiplyScalar(p.speed); p.vel.lerp(want, Math.min(1, dt * p.homing)).setLength(p.speed); }
+    else p.vel.y -= dt * 1.2;
+    m.position.addScaledVector(p.vel, dt);
+    if (Math.random() < dt * 40) sparks(m.position, 1, .5, p.cool ? 1 : 0, .4);
     const q = m.position;
     if (!pl.dead && Math.hypot(q.x - pl.pos.x, q.z - pl.pos.z) < pl.r + .25 && q.y > pl.pos.y && q.y < pl.pos.y + 2) {
       if (!pl.inv) { hurtPlayer(p.dmg, { pos: q.clone().sub(p.vel) }, { fire: true }); explode(p, i); }
@@ -122,8 +129,8 @@ export function updateHazards(dt) {
   for (let i = RAIN.length - 1; i >= 0; i--) {
     const c = RAIN[i]; c.t += dt;
     if (c.t >= 0 && !c.done) {
-      c.done = true; firePillar(c.x, c.y, c.z, 1.25, 6.5); SFX.erupt();
-      if (!pl.dead && !pl.inv && Math.hypot(pl.pos.x - c.x, pl.pos.z - c.z) < 1.4) hurtPlayer(26, { pos: V(c.x, 0, c.z) }, { fire: true, unblockable: true, heavy: true });
+      c.done = true; firePillar(c.x, c.y, c.z, 1.25, 6.5, c.pal); SFX.erupt();
+      if (!pl.dead && !pl.inv && Math.hypot(pl.pos.x - c.x, pl.pos.z - c.z) < 1.4) hurtPlayer(c.dmg, { pos: V(c.x, 0, c.z) }, { fire: true, unblockable: true, heavy: true });
     }
     if (c.t > .3) RAIN.splice(i, 1);
   }

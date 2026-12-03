@@ -46,6 +46,23 @@ export function weaponGeo(kind, fine = false) {
     head.add(mk(new THREE.ConeGeometry(.024, .14, 6), MAT.steelDark, [0, .2, 0]));
     for (let i = 0; i < 3; i++) head.add(mk(new THREE.SphereGeometry(.012, 6, 5), MAT.brass, [.04, -.08 + i * .08, .036]));
     g.userData.reach = 1.7;
+  } else if (kind === 'spear') {
+    // lança dos Lanceiros Ossudos: haste longa, ponta em folha e farrapos
+    g.add(mk(taperTube(new THREE.LineCurve3(V(0, -.7, 0), V(0, 1.55, 0)), 4, 6, () => .02), MAT.wood));
+    const bl = new THREE.LatheGeometry(v2([[0, 1.5], [.035, 1.6], [.03, 1.78], [0, 1.92]]), 4); bl.scale(1.2, 1, .3); g.add(mk(bl, MAT.rust));
+    g.add(mk(new THREE.CylinderGeometry(.03, .025, .08, 6), MAT.steelDark, [0, 1.49, 0]));
+    const rag = new THREE.PlaneGeometry(.08, .32, 1, 6); rag.translate(0, -.16, 0); addWeight(rag, (i, p) => -p.getY(i) / .32);
+    g.add(mk(rag, MAT.robeDark, [.03, 1.46, 0]));
+    g.userData.reach = 1.92;
+  } else if (kind === 'bonestaff') {
+    // cajado do Bispo: osso longo, gaiola de costelas e um crânio no alto
+    g.add(mk(taperTube(crv([[0, -1.0, 0], [.01, .2, 0], [0, 1.25, 0]]), 20, 7, t => lerp(.028, .02, t)), MAT.bone));
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.add(mk(taperTube(crv([[0, 1.18, 0], [Math.sin(a) * .1, 1.28, Math.cos(a) * .1], [Math.sin(a) * .06, 1.42, Math.cos(a) * .06]]), 10, 5, t => lerp(.01, .004, t)), MAT.bone)); }
+    g.add(mk(new THREE.SphereGeometry(.075, 16, 12), MAT.bone, [0, 1.5, 0], [0, 0, 0], [.9, 1, 1.05]));
+    g.add(mk(new THREE.BoxGeometry(.07, .04, .07), MAT.bone, [0, 1.43, .02]));
+    const sm = glow(0xb06aff, 5); for (const s2 of [-1, 1]) g.add(mk(new THREE.SphereGeometry(.014, 8, 6), sm, [s2 * .026, 1.51, .066], [0, 0, 0], 1, false));
+    g.add(mk(new THREE.SphereGeometry(.05, 12, 8), glow(0xb06aff, 3), [0, 1.3, 0], [0, 0, 0], 1, false));
+    g.userData.reach = 1.55;
   } else if (kind === 'staff') {
     // cajado do Irmão Oderic: gancho no alto e a lanterna pendurada
     g.add(mk(taperTube(crv([[0, -.95, 0], [.004, .1, 0], [0, 1.05, 0], [0, 1.2, .04], [0, 1.22, .17], [0, 1.12, .27]]), 40, 8, t => lerp(.024, .014, t)), MAT.wood));
@@ -106,7 +123,7 @@ export function buildRig(o) {
       hips.add(down(mk(deform(lathe([[r + .018, y0 - .085], [r + .008, y0 - .04], [r, y0]], 26, -1.95, 3.9), v => { v.z *= .82; }), AD)));
       if (hi && i === 2 && T) hips.add(down(mk(deform(lathe([[r + .024, y0 - .09], [r + .02, y0 - .078]], 26, -1.95, 3.9), v => { v.z *= .82; }), T)));
     }
-    if (o.tabard) { const tab = new THREE.PlaneGeometry(.25, .72, 4, 20); tab.translate(0, -.36, 0); addWeight(tab, (i, p) => -p.getY(i) / .72); hips.add(mk(tab, MAT.tabard, [0, .02, .205], [.06, 0, 0])); }
+    if (o.tabard) { const tab = new THREE.PlaneGeometry(.25, .72, 4, 20); tab.translate(0, -.36, 0); addWeight(tab, (i, p) => -p.getY(i) / .72); const tm = mk(tab, MAT.tabard, [0, .02, .205], [.06, 0, 0]); tm.receiveShadow = false; hips.add(tm); }
   }
   // ---- pernas ----
   for (const s of [-1, 1]) {
@@ -182,8 +199,7 @@ export function buildRig(o) {
       head.add(mk(deform(lathe([[.128, .028], [.131, .036], [.128, .044]], 40, -1.25, 2.5), v => { v.z *= 1.1; }), D));
       const fin = new THREE.Shape(); fin.moveTo(.1, .09); fin.quadraticCurveTo(.07, .2, -.04, .235); fin.quadraticCurveTo(-.12, .22, -.14, .1); fin.lineTo(-.1, .1); fin.quadraticCurveTo(-.05, .17, .06, .1); fin.closePath();
       const fg = new THREE.ExtrudeGeometry(fin, { depth: .012, bevelEnabled: false, curveSegments: 12 }); fg.translate(0, 0, -.006); fg.rotateY(-Math.PI / 2); head.add(mk(fg, A));
-      const rib = new THREE.PlaneGeometry(.06, .6, 2, 14); rib.translate(0, -.3, 0); addWeight(rib, (i, p) => -p.getY(i) / .6 + .2);
-      head.add(mk(rib, o.cloak || MAT.cloak, [0, .13, -.12], [.35, 0, 0]));
+
     }
   } else if (o.helm === 'crow') {
     // capuz fundo e máscara de crânio de corvo com bico longo
@@ -219,7 +235,8 @@ export function buildRig(o) {
     if (o.crown) for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, c = mk(new THREE.ConeGeometry(.012, .09 + (i % 2) * .05, 5), D, [Math.sin(a) * .11, .13, Math.cos(a) * .11]); c.quaternion.setFromUnitVectors(UP, V(Math.sin(a) * .3, 1, Math.cos(a) * .3).normalize()); head.add(c); }
   }
   // capa
-  if (o.cloak && !bare) torso.add(down(mk(cloakGeo({ w0: .25, w1: o.cloakW || .58, top: 1.47, len: o.cloakLen || 1.43, arc: 1.82, trail: .26 }), o.cloak, [0, 0, -.02])));
+  // (pano que balança ao vento não recebe sombra: a sombra é calculada sem o vento e mancharia a capa)
+  if (o.cloak && !bare) { const cm = mk(cloakGeo({ w0: .25, w1: o.cloakW || .58, top: 1.47, len: o.cloakLen || 1.43, arc: 1.82, trail: .26 }), o.cloak, [0, 0, -.02]); cm.receiveShadow = false; torso.add(down(cm)); }
   // arma (e, se houver, segunda lâmina, escudo ou orbe na mão livre)
   const wpn = weaponGeo(o.weapon === 'twin' ? 'sword' : o.weapon, hi2); torso.add(wpn); J.wpn = wpn;
   if (o.weapon === 'twin') { J.wpn2 = weaponGeo('sword'); torso.add(J.wpn2); }
@@ -321,6 +338,14 @@ export const POSE = {
   mHvA: P({ grip: V(M * .18, .6, .12), blade: V(0, 1, .18), off: V(-M * .2, .62, .14), tx: -.18 }),
   mHvB: P({ grip: V(M * .08, .16, .48), blade: V(0, .35, 1), off: V(-M * .12, .14, .5), tx: .28, crouch: .08 }),
   mBlock: P({ grip: V(M * .1, .35, .36), blade: V(-M * .96, .14, .22), off: V(-M * .15, .3, .4) }),
+  // Lanceiro (lança a duas mãos, estocadas)
+  lIdle: P({ grip: V(M * .2, -.05, .2), blade: V(M * .1, .25, .96), off: V(-M * .05, .02, .42) }),
+  lWind: P({ grip: V(M * .3, .08, -.22), blade: V(0, .12, 1), off: V(M * .05, .1, .12), ty: M * .4, tx: -.1 }),
+  lThr: P({ grip: V(M * .1, .12, .62), blade: V(0, .04, 1), off: V(-M * .04, .12, .82), ty: -M * .2, tx: .3, crouch: .08 }),
+  // Bispo (cajado numa mão, a outra conjura)
+  bpIdle: P({ grip: V(M * .26, .0, .18), blade: V(M * .06, 1, .12), off: V(-M * .2, -.02, .3) }),
+  bpCast: P({ grip: V(M * .26, .06, .16), blade: V(M * .06, 1, .12), off: V(-M * .12, .62, .5), ty: M * .25, tx: -.1 }),
+  bpRaise: P({ grip: V(M * .2, .72, .1), blade: V(0, 1, .05), off: V(-M * .2, .7, .15), tx: -.22 }),
 };
 export function mixPose(a, b, k, out = P({})) {
   out.grip.lerpVectors(a.grip, b.grip, k); out.blade.lerpVectors(a.blade, b.blade, k).normalize();

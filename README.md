@@ -1,6 +1,6 @@
-# Ostraven — A Vigília das Cinzas · site + demonstração jogável (3 fases)
+# Ostraven — A Vigília das Cinzas · site + demonstração jogável (5 fases)
 
-Site do estúdio Gralha Cinza com abertura cinematográfica em 3D (Three.js/WebGL), narração, lista de desejos salva em Postgres e uma **demonstração jogável no navegador com três fases** (`/jogar`, `/jogar#fase-2`, `/jogar#fase-3`).
+Site do estúdio Gralha Cinza com abertura cinematográfica em 3D (Three.js/WebGL), narração, lista de desejos salva em Postgres e uma **demonstração jogável no navegador com cinco fases e quatro portadores** (`/jogar`, `/jogar#fase-2` … `/jogar#fase-5`).
 
 ## Estrutura
 
@@ -14,7 +14,7 @@ src/
     util.js                  ruído, texturas procedurais, geometria e materiais
     cena.js                  a cena Three.js
     mundo.js                 céu, lua, ruínas, fogo, névoa, partículas, colisões, relevo
-    cenarios/                cenários das fases 2 e 3 (ponte sobre o abismo, cidadela alagada) e peças comuns
+    cenarios/                cenários das fases 2 a 5 (ponte, cidadela alagada, cemitério, pico) e peças comuns
     personagens.js           os quatro portadores (modelos procedurais)
     render.js                renderizador, reflexos e pós-processamento cinematográfico
   site/
@@ -27,10 +27,11 @@ src/
     herois.js                os 4 portadores jogáveis: modelo, ficha (atributos, golpes) e números de cada um
     jogadora.js              o portador que você controla: movimento, golpes, esquiva, defesa, cura, morte
     inimigos.js              tipos de inimigo, ataques e a máquina de estados (chefes incluídos)
+    modelos.js               modelos sem armadura de inimigos (o Bispo) e o Arauto da Lua
     perigos.js               orbes de brasa, anel de fogo, chuva de cinzas
     efeitos.js               faíscas, penas, anéis de choque, marcas de aviso, colunas de fogo
     fisica.js · entrada.js · audio.js · hud.js · fluxo.js
-    fases/                   uma pasta de regras por fase (campo, ponte, cidadela) + lista e peças comuns
+    fases/                   um arquivo de regras por fase (campo, ponte, cidadela, cemitério, pico) + lista e peças comuns
   estilos/
     base.css · site.css · jogo.css
 public/                    ← arquivos copiados como estão (narração, og.jpg, favicon)
@@ -98,13 +99,15 @@ Aponte o domínio para a VPS e coloque um proxy na frente da porta 8080 (Nginx d
 
 ## A demonstração
 
-Abra `/jogar`, escolha o **portador** e a **fase** na tela inicial (tudo liberado). Também dá para ir direto: `/jogar#fase-1`, `/jogar#fase-2`, `/jogar#fase-3`.
+Abra `/jogar`, escolha o **portador** e a **fase** na tela inicial (tudo liberado). Também dá para ir direto: `/jogar#fase-1` até `/jogar#fase-5`.
 
 | Fase | Missão | Inimigos | Chefe |
 |---|---|---|---|
 | 1 · O Campo dos Juramentos | acender 3 braseiros para abrir o Arco | Ocos | **O Carcereiro do Arco** — varrida, golpe no chão com onda de choque, fúria abaixo de metade da vida |
 | 2 · A Ponte dos Enforcados | acender os braseiros dos 2 bastiões para erguer a grade do portão | Ocos, **Escudeiros** (aparam golpe leve de frente; golpe forte quebra o escudo), **Incendiários** (atiram orbes de brasa de longe), Cavaleiro Oco | **A Corva da Forca** — duas lâminas, investida, some em penas e reaparece pelas costas (grito e marca no chão avisam) |
 | 3 · A Cidadela Afogada | acender 3 braseiros da nave para abrir as portas do trono | todos os anteriores + **afogados** que sobem da água (bolhas avisam) | **Valdrek, o Rei Velado** — varrida, estocada em investida, golpe no chão com **anel de fogo** (role através dele); com metade da vida a lua sangra, ele chama dois afogados e faz **chover cinzas** (círculos no chão viram colunas de fogo) |
+| 4 · O Cemitério dos Reis | acender os braseiros de 3 mausoléus para abrir o portão do ossário | **Lanceiros Ossudos** (estocadas de longe), **Desenterrados** (sobem da terra), Escudeiros, Incendiários | **O Bispo Ossário** — orbes fantasmas que perseguem, espinhos de osso no chão, teleporte para longe; com metade da vida os sinos tocam e ele chama três desenterrados |
+| 5 · O Pico da Lua Rachada | acender 3 faróis na trilha nevada para desfazer a barreira de luar | todos, com o Cavaleiro Oco no fim da trilha | **O Arauto da Lua** (chefe final) — estocadas e investida de lança, **salto** que cai onde você estava (círculo dourado avisa), feixes de luar; com metade da vida a lua se parte |
 
 ### Os portadores
 

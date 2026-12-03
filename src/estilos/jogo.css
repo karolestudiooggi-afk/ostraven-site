@@ -87,7 +87,7 @@ button{font:inherit}
 @media (max-width:640px){.keys{grid-template-columns:1fr}#obj{font-size:14px;top:max(54px,env(safe-area-inset-top))}.bars{width:44vw}}
 
 /* seleção de fase */
-.fases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.fases{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:0 0 14px}
 .fase{display:grid;gap:2px;text-align:left;padding:12px 14px;background:rgba(8,9,12,.62);border:1px solid var(--line);color:var(--ink);cursor:pointer;min-height:44px;transition:border-color .2s,background .2s}
 .fase:hover,.fase:focus-visible{border-color:rgba(227,162,74,.7);background:rgba(20,16,12,.72)}
 .fase.cur{border-color:rgba(212,68,75,.85);background:rgba(60,12,16,.45)}

@@ -18,15 +18,15 @@ float fbm3(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p*=2.02;a*=.5
 export const SKY_U = { uTime: { value: 0 }, uFlash: { value: 0 }, uEclipse: { value: 0 }, uMoon: { value: MOON_DIR.clone() },
   // cores do céu (cada fase pode trocar; os valores padrão são os do Campo e da abertura)
   uSkyLo: { value: new THREE.Color(.045, .05, .064) }, uSkyHi: { value: new THREE.Color(.004, .005, .008) }, uGlow: { value: new THREE.Color(.28, .05, .035) },
-  uCloudD: { value: new THREE.Color(.018, .02, .026) }, uCloudL: { value: new THREE.Color(.2, .17, .17) }, uMoonCol: { value: new THREE.Color(1, .94, .86) } };
+  uCloudD: { value: new THREE.Color(.018, .02, .026) }, uCloudL: { value: new THREE.Color(.2, .17, .17) }, uMoonCol: { value: new THREE.Color(1, .94, .86) }, uMoonR: { value: .05 } };
 // aplica uma paleta { lo, hi, glow, cloudD, cloudL, moon } (arrays rgb)
-export function skyPalette(p) { for (const [k, u] of [['lo', 'uSkyLo'], ['hi', 'uSkyHi'], ['glow', 'uGlow'], ['cloudD', 'uCloudD'], ['cloudL', 'uCloudL'], ['moon', 'uMoonCol']]) if (p[k]) SKY_U[u].value.setRGB(...p[k]); }
+export function skyPalette(p) { for (const [k, u] of [['lo', 'uSkyLo'], ['hi', 'uSkyHi'], ['glow', 'uGlow'], ['cloudD', 'uCloudD'], ['cloudL', 'uCloudL'], ['moon', 'uMoonCol']]) if (p[k]) SKY_U[u].value.setRGB(...p[k]); if (p.moonR) SKY_U.uMoonR.value = p.moonR; }
 export function skyMaterial(simple = false) {
   return new THREE.ShaderMaterial({
     uniforms: SKY_U, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.); gl_Position = p.xyww; }`,
     fragmentShader: NOISE_GLSL + `
-    varying vec3 vDir; uniform float uTime, uFlash, uEclipse; uniform vec3 uMoon, uSkyLo, uSkyHi, uGlow, uCloudD, uCloudL, uMoonCol;
+    varying vec3 vDir; uniform float uTime, uFlash, uEclipse, uMoonR; uniform vec3 uMoon, uSkyLo, uSkyHi, uGlow, uCloudD, uCloudL, uMoonCol;
     void main(){
       vec3 d = normalize(vDir); float h = d.y; float md = max(dot(d, uMoon), 0.);
       vec3 col = mix(uSkyLo, uSkyHi, smoothstep(-.05,.6,h));
@@ -39,9 +39,9 @@ export function skyMaterial(simple = false) {
       float cl = smoothstep(.42,.78,c) * smoothstep(-.02,.22,h);
       vec3 ccol = mix(uCloudD, uCloudL, pow(md,5.)) + uFlash*vec3(.55,.6,.75)*c*1.4;
       col = mix(col, ccol, cl*.9);
-      float R = .05; vec3 rt = normalize(cross(uMoon, vec3(0,1,0))); vec3 up = cross(rt, uMoon);
+      float R = uMoonR; vec3 rt = normalize(cross(uMoon, vec3(0,1,0))); vec3 up = cross(rt, uMoon);
       vec2 q = vec2(dot(d,rt), dot(d,up)) / R; float r = length(q);
-      if (md > .9 && r < 1.05){
+      if (md > .75 && r < 1.05){
         float disc = smoothstep(1., .975, r);
         float surf = .72 + .3*fbm3(vec3(q*2.6,1.)) - .22*smoothstep(.55,.35,fbm3(vec3(q*5.,4.)));
         float k = abs(fbm3(vec3(q*1.7,9.)) - .5); float crack = smoothstep(.022,.0,k) * smoothstep(1.,.6,r);

@@ -77,9 +77,13 @@ export function groundMark(x, y, z, r, dur, color = [1, .2, .06]) {
 }
 
 // ---------- fogo (paredes e colunas) ----------
-export function fireBandMat(cold = false) {
+// paletas do fogo: comum, frio (Maeve), violeta (Bispo) e luz (luar)
+export const PALETAS = { fogo: [[.85, .14, .02], [1, .62, .22]], frio: [[.1, .35, .9], [.65, .95, 1]], violeta: [[.45, .1, .85], [.85, .6, 1]], luz: [[.85, .55, .18], [1, .88, .55]] };
+const pal = p => PALETAS[p === true ? 'frio' : (p || 'fogo')] || PALETAS.fogo;
+export function fireBandMat(p = 'fogo') {
+  const [c1, c2] = pal(p);
   return new THREE.ShaderMaterial({
-    uniforms: { uTime: WIND.uTime, uA: { value: 1 }, uC1: { value: cold ? new THREE.Color(.1, .35, .9) : new THREE.Color(.85, .14, .02) }, uC2: { value: cold ? new THREE.Color(.65, .95, 1) : new THREE.Color(1, .62, .22) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    uniforms: { uTime: WIND.uTime, uA: { value: 1 }, uC1: { value: new THREE.Color(...c1) }, uC2: { value: new THREE.Color(...c2) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader: NOISE_GLSL + `uniform float uTime, uA; uniform vec3 uC1, uC2; varying vec2 vUv;
       void main(){ float n = fbm3(vec3(vUv.x*18., vUv.y*2.6 - uTime*3.2, uTime*.5));
@@ -89,10 +93,10 @@ export function fireBandMat(cold = false) {
   });
 }
 const pillars = [];
-export function firePillar(x, y, z, r = 1.2, h = 6, cold = false) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(r * .7, r, h, 28, 1, true), fireBandMat(cold));
+export function firePillar(x, y, z, r = 1.2, h = 6, p = 'fogo') {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r * .7, r, h, 28, 1, true), fireBandMat(p));
   m.geometry.translate(0, h / 2, 0); m.position.set(x, y, z); m.renderOrder = 6; scene.add(m);
-  pillars.push({ m, t: 0 }); sparks(V(x, y + .3, z), 26, 3.5, cold ? 1 : 0, 2.2);
+  pillars.push({ m, t: 0, r }); sparks(V(x, y + .3, z), 26, 3.5, p && p !== 'fogo' ? 1 : 0, 2.2);
   return m;
 }
 
@@ -123,7 +127,8 @@ export function updateFx(dt) {
   }
   for (let i = pillars.length - 1; i >= 0; i--) {
     const p = pillars[i]; p.t += dt; const a = p.t < .1 ? p.t / .1 : Math.max(0, 1 - (p.t - .1) / .55);
-    p.m.material.uniforms.uA.value = a; p.m.scale.set(1, .4 + Math.min(1, p.t * 6) * .6, 1);
+    const cam = G.camera, dc = cam ? Math.hypot(cam.position.x - p.m.position.x, cam.position.z - p.m.position.z) - (p.r || 1.2) : 9;
+    p.m.material.uniforms.uA.value = a * Math.min(1, Math.max(.08, (dc - .4) / 2.2)); p.m.scale.set(1, .4 + Math.min(1, p.t * 6) * .6, 1);
     if (p.t > .7) { scene.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); pillars.splice(i, 1); }
   }
 }
