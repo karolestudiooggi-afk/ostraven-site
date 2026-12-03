@@ -1,6 +1,6 @@
-# Ostraven — A Vigília das Cinzas · site + demonstração jogável (15 fases)
+# Ostraven — A Vigília das Cinzas · site + demonstração jogável (20 fases)
 
-Site do estúdio Gralha Cinza com abertura cinematográfica em 3D (Three.js/WebGL), narração, lista de desejos salva em Postgres e uma **demonstração jogável no navegador com quinze fases em três atos e quatro portadores** (`/jogar`, `/jogar#fase-2` … `/jogar#fase-15`).
+Site do estúdio Gralha Cinza com abertura cinematográfica em 3D (Three.js/WebGL), narração, lista de desejos salva em Postgres e uma **demonstração jogável no navegador com vinte fases em quatro atos e quatro portadores** (`/jogar`, `/jogar#fase-2` … `/jogar#fase-20`).
 
 ## Estrutura
 
@@ -31,7 +31,7 @@ src/
     perigos.js               orbes de brasa, anel de fogo, chuva de cinzas
     efeitos.js               faíscas, penas, anéis de choque, marcas de aviso, colunas de fogo
     fisica.js · entrada.js · audio.js · hud.js · fluxo.js
-    fases/                   regras das fases 1 a 5 (um arquivo cada), a fabrica.js e as receitas por ato (ato2.js, ato3.js) + lista e peças comuns
+    fases/                   regras das fases 1 a 5 (um arquivo cada), a fabrica.js e as receitas por ato (ato2.js, ato3.js, ato4.js) + lista e peças comuns
     chefes.js                chefes montados por receita: modelo (armadura, cores, elmo, arma, asas, auréola) + lista de golpes
   estilos/
     base.css · site.css · jogo.css
@@ -100,7 +100,7 @@ Aponte o domínio para a VPS e coloque um proxy na frente da porta 8080 (Nginx d
 
 ## A demonstração
 
-Abra `/jogar`, escolha o **portador** e a **fase** na tela inicial (tudo liberado). As fases ficam separadas por ato (abas na tela de escolha). Também dá para ir direto: `/jogar#fase-1` até `/jogar#fase-15`.
+Abra `/jogar`, escolha o **portador** e a **fase** na tela inicial (tudo liberado). As fases ficam separadas por ato (abas na tela de escolha). Também dá para ir direto: `/jogar#fase-1` até `/jogar#fase-20`.
 
 | Fase | Missão | Inimigos | Chefe |
 |---|---|---|---|
@@ -130,7 +130,17 @@ Abra `/jogar`, escolha o **portador** e a **fase** na tela inicial (tudo liberad
 | 14 · A Biblioteca Queimada | acender 3 candelabros entre estantes em chamas | **Copistas Queimados** (brasas de longe), Ocos, Sombra, Escudeiro | **O Escriba** — cinco orbes de fogo, teleporte, chuva de brasas |
 | 15 · A Torre do Relógio | subir a trilha em zigue-zague e acender 3 faróis | **Autômatos de Latão** (postura alta: use o golpe forte), Lanceiros, Incendiário | **O Relojoeiro** (fim do Ato III) — varrida, combo, salto, anel e feixes de luz |
 
-As fases 6 em diante saem da fábrica de fases: cada uma é uma receita em `src/jogo/fases/ato2.js`, ou `ato3.js` (tipo de mapa — campo, trilha ou salão —, bioma e adereços, cores do céu e das luzes, inimigos pelo caminho, falas e o chefe). Para criar outra, copie uma receita, troque o que quiser e acrescente a fase em `src/jogo/fases/lista.js`.
+**Ato IV — A Coroa da Noite**
+
+| Fase | Missão | Inimigos | Chefe |
+|---|---|---|---|
+| 16 · O Labirinto de Espelhos | acender 3 lâmpadas entre espelhos | Sombras, Estilhaços, **Juramentados Caídos**, Escudeiro | **O Reflexo** — uma cópia do portador que você escolheu, com combo, investida e sumiço pelas costas |
+| 17 · A Ponte das Estrelas | atravessar a ponte sobre o céu e acender 3 faróis | Lanceiros, Monges Gélidos, Juramentados, Sombras | **A Sentinela Estelar** — estocada, investida, salto, orbes e colunas de luz |
+| 18 · O Salão dos Juramentos Quebrados | acender 3 candelabros do salão | Juramentados, Cavaleiro da Muralha, Escudeiro, Lanceiro | **O Primeiro Juramentado** — entra com **dois Juramentados de guarda**; combo, golpe no chão, investida e anel violeta |
+| 19 · O Coração da Cinza | descer até a fornalha do mundo; poças de brasa ferem | Incendiários, Mineradores, Juramentado, Cavaleiros Ocos | **A Cinza Viva** — usa de tudo: varrida, golpe, anel, salto, orbes e chuva de fogo |
+| 20 · O Trono da Lua | acender 3 braseiros do último portão | Juramentados, Cavaleiros da Muralha, Autômato, Lanceiros | **O Rei Colosso** (chefe final) — gigante e lento: varrida longa, golpe no chão, anel, salto e feixes de luz |
+
+As fases 6 em diante saem da fábrica de fases: cada uma é uma receita em `src/jogo/fases/ato2.js`, `ato3.js` ou `ato4.js` (tipo de mapa — campo, trilha ou salão —, bioma e adereços, cores do céu e das luzes, inimigos pelo caminho, falas e o chefe). Para criar outra, copie uma receita, troque o que quiser e acrescente a fase em `src/jogo/fases/lista.js`.
 
 ### Os portadores
 

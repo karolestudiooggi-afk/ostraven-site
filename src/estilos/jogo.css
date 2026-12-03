@@ -1,4 +1,5 @@
 @import './base.css';
+[hidden]{display:none!important}
 :root{--line:rgba(235,229,216,.16);--panel:rgba(8,9,12,.78)}
 *{-webkit-tap-highlight-color:transparent}
 .screen .btn{font-size:17px;padding:0 24px}

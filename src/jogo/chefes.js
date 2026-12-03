@@ -17,6 +17,14 @@ export function modelo(m) {
   if (m.tipo === 'heroi') {
     // o Reflexo: uma cópia do portador que você escolheu, de olhos vermelhos
     const J = (HEROIS[G.heroi && G.heroi.id] || HEROIS.ysolt).build();
+    // o reflexo é escuro, de um violeta frio, como vidro visto de lado
+    const troca = new Map();
+    J.root.traverse(o => {
+      if (!o.isMesh || !o.material || o.material === J.eyeMat || !o.material.color) return;
+      let m = troca.get(o.material);
+      if (!m) { m = o.material.clone(); m.onBeforeCompile = o.material.onBeforeCompile; m.customProgramCacheKey = o.material.customProgramCacheKey; m.color.multiplyScalar(.42).lerp(new THREE.Color(0x3a2a5a), .25); if (m.emissive) m.emissive.lerp(new THREE.Color(0x1a0e2a), .6); troca.set(o.material, m); }
+      o.material = m;
+    });
     J.eyeMat.color.setHex(0xff1a10).multiplyScalar(6); J.eyeBase = new THREE.Color(0xff1a10);
     return J;
   }

@@ -283,7 +283,7 @@ export function gerarCenario(R0) {
       // mar de névoa lá embaixo: esconde o fundo do céu e some na neblina
       const mar = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshBasicMaterial({ color: B.abismo || 0x0c0b10 }));
       mar.rotation.x = -Math.PI / 2; mar.position.set(cx, Math.min(0, sub) - 16, cz); scene.add(mar);
-      abyssGlow(cx, Math.min(0, sub) - 15.5, cz, 260, .25);
+      const gl = abyssGlow(cx, Math.min(0, sub) - 15.5, cz, 260, .25); if (B.brilhoAbismo) gl.material.color.set(B.brilhoAbismo).multiplyScalar(.3);
     }
   }
 

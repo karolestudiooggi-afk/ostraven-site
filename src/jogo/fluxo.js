@@ -167,7 +167,7 @@ async function showEnd() {
   $('#e-h1').textContent = f.fim[0]; $('#e-h2').textContent = f.fim[1];
   $('#e-time').textContent = fmt(secs); $('#e-deaths').textContent = pl.deaths; $('#e-kills').textContent = pl.kills;
   const prox = FASES.find(x => x.id === f.id + 1), novoAto = prox && prox.ato !== info.ato ? ATOS.find(a => a.n === prox.ato) : null;
-  $('#e-msg').textContent = ultima ? 'Você chegou ao fim da demonstração de Ostraven, por enquanto. Novos atos estão a caminho — entre na lista para saber quando eles abrirem.'
+  $('#e-msg').textContent = ultima ? 'Você atravessou as vinte fases de Ostraven, e a noite acabou. A vigília continua no jogo completo — entre na lista para saber quando ele abrir.'
     : novoAto ? `Começa o ${novoAto.nome}: ${novoAto.titulo}. Próxima fase: ${prox.nome}.` : `A estrada segue: ${prox.nome}.`;
   const nx = $('#next'); nx.hidden = ultima; if (!ultima) nx.textContent = `Próxima fase`;
   const best = pref.get(bestKey(f.id), null);

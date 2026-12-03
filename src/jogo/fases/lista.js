@@ -3,9 +3,11 @@ export const ATOS = [
   { n: 1, nome: 'Ato I', titulo: 'A Vigília' },
   { n: 2, nome: 'Ato II', titulo: 'As Terras Baixas' },
   { n: 3, nome: 'Ato III', titulo: 'O Mar de Cinzas' },
+  { n: 4, nome: 'Ato IV', titulo: 'A Coroa da Noite' },
 ];
 const ato2 = id => () => import('./ato2.js').then(m => ({ default: m.fase(id) }));
 const ato3 = id => () => import('./ato3.js').then(m => ({ default: m.fase(id) }));
+const ato4 = id => () => import('./ato4.js').then(m => ({ default: m.fase(id) }));
 export const FASES = [
   {
     id: 1, titulo: 'Fase 1', nome: 'O Campo dos Juramentos', carregar: () => import('./campo.js'),
@@ -37,6 +39,11 @@ export const FASES = [
   { id: 13, ato: 3, titulo: 'Fase 13', nome: 'O Jardim de Vidro', carregar: ato3(13), resumo: 'Cristais, estilhaços e a Jardineira de Vidro.' },
   { id: 14, ato: 3, titulo: 'Fase 14', nome: 'A Biblioteca Queimada', carregar: ato3(14), resumo: 'Estantes em chamas, copistas e o Escriba.' },
   { id: 15, ato: 3, titulo: 'Fase 15', nome: 'A Torre do Relógio', carregar: ato3(15), resumo: 'Autômatos de latão, engrenagens e o Relojoeiro.' },
+  { id: 16, ato: 4, titulo: 'Fase 16', nome: 'O Labirinto de Espelhos', carregar: ato4(16), resumo: 'Sombras entre espelhos e o seu próprio Reflexo.' },
+  { id: 17, ato: 4, titulo: 'Fase 17', nome: 'A Ponte das Estrelas', carregar: ato4(17), resumo: 'Uma ponte sobre o céu e a Sentinela Estelar.' },
+  { id: 18, ato: 4, titulo: 'Fase 18', nome: 'O Salão dos Juramentos Quebrados', carregar: ato4(18), resumo: 'Juramentados caídos e o Primeiro, com sua guarda.' },
+  { id: 19, ato: 4, titulo: 'Fase 19', nome: 'O Coração da Cinza', carregar: ato4(19), resumo: 'A fornalha do mundo e a Cinza Viva.' },
+  { id: 20, ato: 4, titulo: 'Fase 20', nome: 'O Trono da Lua', carregar: ato4(20), resumo: 'O último portão e o Rei Colosso.' },
 ];
 for (const f of FASES) f.ato = f.ato || 1;
 export const faseDaURL = () => { const m = /fase-(\d+)/.exec(location.hash) || /[?&]fase=(\d+)/.exec(location.search); const n = m ? +m[1] : 1; return FASES.find(f => f.id === n) || FASES[0]; };
