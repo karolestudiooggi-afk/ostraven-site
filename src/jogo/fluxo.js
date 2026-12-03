@@ -17,6 +17,10 @@ function setAssist(v) {
   document.querySelectorAll('.assist-btn').forEach(b => { b.setAttribute('aria-pressed', String(v)); b.querySelector('b').textContent = v ? 'ligado' : 'desligado'; });
   const pl = G.pl; if (pl && G.heroi) { const m = G.heroi.flasks + (v ? 2 : 0); pl.flasks = Math.max(0, Math.min(m, pl.flasks + (m - pl.maxFlasks))); pl.maxFlasks = m; }
 }
+export function setBrilho(v) {
+  v = Math.round(Math.min(1.8, Math.max(.7, v)) * 20) / 20; pref.set('brilho', v); if (G.setBrilho) G.setBrilho(v);
+  document.querySelectorAll('.brilho-in').forEach(i => { i.value = v; }); document.querySelectorAll('.brilho-val').forEach(o => { o.textContent = Math.round(v * 100) + '%'; });
+}
 export function setHelp(v) { pref.set('ajuda', v); $('#ajuda').classList.toggle('on', v); }
 
 // ---------- escolha do portador ----------
@@ -79,6 +83,8 @@ export function setupScreens(info) {
   document.querySelectorAll('.assist-btn').forEach(b => b.addEventListener('click', () => setAssist(!G.assist)));
   setAssist(!!pref.get('assistido', false));
   setHelp(!!pref.get('ajuda', true));
+  document.querySelectorAll('.brilho-in').forEach(i => i.addEventListener('input', () => setBrilho(+i.value)));
+  setBrilho(pref.get('brilho', 1));
   $('#go').addEventListener('click', startGame);
   $('#resume').addEventListener('click', resume);
   $('#pause-btn').addEventListener('click', pause);
@@ -94,8 +100,10 @@ export function setupScreens(info) {
       if (a === 'ok' || a === 'start') startGame();
       else if (a === 'left' || a === 'right') { const i = ORDEM.indexOf(G.heroi.id), n = ORDEM.length; escolherHeroi(ORDEM[(i + (a === 'right' ? 1 : n - 1)) % n]); }
       else if (a === 'assist') setAssist(!G.assist);
+      else if (a === 'lt' || a === 'rt') setBrilho(pref.get('brilho', 1) + (a === 'rt' ? .1 : -.1));
     } else if (G.game === 'pause') {
       if (a === 'ok' || a === 'start' || a === 'back') resume();
+      else if (a === 'left' || a === 'right' || a === 'lt' || a === 'rt') setBrilho(pref.get('brilho', 1) + (a === 'right' || a === 'rt' ? .1 : -.1));
       else if (a === 'assist') setAssist(!G.assist);
       else if (a === 'help') setHelp(!$('#ajuda').classList.contains('on'));
     } else if (G.game === 'end') {

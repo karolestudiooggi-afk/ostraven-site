@@ -106,7 +106,8 @@ export function readPad(dt = .016) {
   if (down(0)) nav('ok'); if (down(9)) nav('start'); if (down(1)) nav('back'); if (down(3)) nav('assist'); if (down(8)) nav('help');
   if (down(4) || down(14)) nav('left'); if (down(5) || down(15)) nav('right');
   if (Math.abs(sx) > .6 && stickNav <= 0) { nav(sx > 0 ? 'right' : 'left'); stickNav = .32; } else if (Math.abs(sx) < .3) stickNav = 0;
-  for (const i of [2, 6, 7, 10, 11, 12, 13]) down(i);
+  if (down(6)) nav('lt'); if (down(7)) nav('rt');
+  for (const i of [2, 10, 11, 12, 13]) down(i);
 }
 
 export function gatherInput() {

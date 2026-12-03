@@ -32,6 +32,7 @@
     <div class="bar st" aria-label="Fôlego"><i id="st"></i></div>
     <div class="flasks"><svg viewBox="0 0 16 20" aria-hidden="true"><path fill="currentColor" d="M6 1h4v4l4 5v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7l4-5z"/></svg><span id="fl">3</span></div>
   </div>
+  <div id="ebars" aria-hidden="true"></div>
   <div id="obj"></div>
   <div id="prompt"></div>
   <div id="talk"></div>
@@ -89,8 +90,9 @@
     <p id="st-desc" class="small desc"></p>
     <div id="fases" class="fases"></div>
     <button class="assist-btn" type="button" aria-pressed="false">Modo assistido: <b>desligado</b><span>Metade do dano, golpes inimigos mais lentos, esquiva mais generosa, 2 frascos de cura a mais e mira automática no chefe.</span></button>
+    <label class="brilho">Brilho <input type="range" class="brilho-in" min="0.7" max="1.8" step="0.05" value="1" aria-label="Brilho"><output class="brilho-val">100%</output></label>
     <p class="small tip" id="st-dica"></p>
-    <p class="small gp nav-gp"><span class="xb a">A</span> começar · <span class="xb">LB</span><span class="xb">RB</span> trocar o portador · <span class="xb y">Y</span> modo assistido</p>
+    <p class="small gp nav-gp"><span class="xb a">A</span> começar · <span class="xb">LB</span><span class="xb">RB</span> trocar o portador · <span class="xb y">Y</span> modo assistido · <span class="xb">LT</span><span class="xb">RT</span> brilho</p>
     <div class="keys kb" id="keys-desk">
       <div><b>W A S D</b> andar</div><div><b>Shift</b> correr</div>
       <div><b>Mouse</b> girar a câmera</div><div><b>Clique</b> atacar</div>
@@ -114,7 +116,8 @@
       <button class="btn ghost" id="restart" type="button">Recomeçar a fase</button>
     </div>
     <button class="assist-btn" type="button" aria-pressed="false">Modo assistido: <b>desligado</b><span>Vale na hora, sem recomeçar a fase.</span></button>
-    <p class="small gp nav-gp" style="text-align:center"><span class="xb a">A</span> ou <span class="xb">Menu</span> continuar · <span class="xb y">Y</span> modo assistido · <span class="xb">View</span> teclas</p>
+    <label class="brilho">Brilho <input type="range" class="brilho-in" min="0.7" max="1.8" step="0.05" value="1" aria-label="Brilho"><output class="brilho-val">100%</output></label>
+    <p class="small gp nav-gp" style="text-align:center"><span class="xb a">A</span> ou <span class="xb">Menu</span> continuar · <span class="xb">LB</span><span class="xb">RB</span> brilho · <span class="xb y">Y</span> modo assistido · <span class="xb">View</span> teclas</p>
     <p class="small" style="margin-top:18px">Ir para outra fase</p>
     <div class="row" id="p-fases"></div>
     <div class="row" style="margin-top:14px"><a class="btn ghost" href="/">Voltar ao site</a></div>

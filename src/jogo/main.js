@@ -29,13 +29,16 @@ G.fase = F;
 const canvas = $('#scene');
 let PR = Math.min(devicePixelRatio || 1, isMobile ? 1.15 : 1.5);
 let renderer;
-try { renderer = criarRenderer(canvas, { exposure: F.exposure || 1.28, maxPR: PR }); }
+// mais claro que antes: base de exposição maior, e o Brilho escolhido pela jogadora por cima
+const EXP0 = (F.exposure || 1.28) * 1.38;
+try { renderer = criarRenderer(canvas, { exposure: EXP0 * pref.get('brilho', 1), maxPR: PR }); }
 catch (e) { window.__ostFail(); throw e; }
 scene.background = new THREE.Color(0x030405);
 const fogBase = new THREE.Color(F.fogColor), fogRed = new THREE.Color(0x1c0607);
 scene.fog = new THREE.FogExp2(F.fogColor, .04);
 const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, .05, 1500);
 G.camera = camera;
+G.setBrilho = v => { renderer.toneMappingExposure = EXP0 * v; };
 
 step(2, 'Forjando o aço e a pedra…'); await tick();
 buildMaterials(); prepMats();
@@ -48,16 +51,17 @@ sanitizeNormals(scene);
 // ---------- luzes e pós ----------
 criarAmbiente(renderer, scene);
 const LZ = F.luzes || {}, hemiBase = new THREE.Color((LZ.hemi || [0x3d4860])[0]), hemiRed = new THREE.Color(0x5a2420);
-const hemi = new THREE.HemisphereLight(hemiBase, (LZ.hemi || [0, 0x1a1410])[1], F.hemi || .85); scene.add(hemi);
+const hemi = new THREE.HemisphereLight(hemiBase, (LZ.hemi || [0, 0x1a1410])[1], (F.hemi || .85) * 2.0); scene.add(hemi);
 const plLight = new THREE.PointLight(0xffb070, 2.2, 9, 1.6); scene.add(plLight);
 const moonBase = new THREE.Color(LZ.moon || 0xa9bce6), moonRed = new THREE.Color(0xff5a3a), moonI = F.moon || 3.0;
 const moonL = new THREE.DirectionalLight(moonBase, moonI);
 moonL.castShadow = true; moonL.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
 Object.assign(moonL.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 5, far: 90 });
 moonL.shadow.bias = -.0008; moonL.shadow.normalBias = .05; scene.add(moonL, moonL.target);
-const fill = new THREE.DirectionalLight(LZ.fill || 0x6a7a9c, F.fill || .6); fill.position.set(-4, 3, 10); scene.add(fill);
+const fill = new THREE.DirectionalLight(LZ.fill || 0x6a7a9c, (F.fill || .6) * 1.5); fill.position.set(-4, 3, 10); scene.add(fill);
 const LDIR = F.lightDir ? V(...F.lightDir).normalize() : MOON_DIR;
 const { composer, final: FINAL, resize: posResize } = criarPos(renderer, scene, camera);
+FINAL.uniforms.uVig.value = .72; FINAL.uniforms.uLift.value = 1; // bordas menos escuras e sombras um pouco erguidas
 initFx(); initInput(canvas); initHUD(); setupScreens(info);
 
 // ---------- mira ----------
@@ -138,7 +142,7 @@ function frame() {
   for (const b of world.braziers) { const tk = b.lit ? 1 : 0; if (Math.abs(b.k - tk) > .001) { b.k = lerp(b.k, tk, Math.min(1, rdt * 1.6)); b.apply(); } }
   for (const f of world.fires) f.L.intensity = f.base * (f.b ? f.b.k : 1) * (.82 + .12 * Math.sin(t * 11 + f.seed) + .08 * Math.sin(t * 23.7 + f.seed * 2));
   // névoa e eclipse
-  scene.fog.density = lerp(scene.fog.density, F.fog(), Math.min(1, rdt * .8));
+  scene.fog.density = lerp(scene.fog.density, F.fog() * .8, Math.min(1, rdt * .8));
   G.eclipseK = lerp(G.eclipseK, G.eclipseGoal, Math.min(1, rdt * .45)); const ek = G.eclipseK;
   SKY_U.uEclipse.value = ek; scene.fog.color.lerpColors(fogBase, fogRed, ek); moonL.color.lerpColors(moonBase, moonRed, ek * .85);
   hemi.color.lerpColors(hemiBase, hemiRed, ek);

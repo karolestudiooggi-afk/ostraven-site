@@ -134,6 +134,8 @@ A tela inicial mostra cada um em 3D, com ficha (história, atributos, arma, golp
 No controle (Xbox ou compatível) tudo funciona sem mouse: na escolha, **LB/RB** ou o direcional trocam o portador, **A** começa e **Y** liga o modo assistido; na pausa, **A** ou **Menu** voltam ao jogo; no fim, **A** vai para a próxima fase. **L3** liga a corrida, **LT** também defende, e o controle vibra nos golpes. As dicas da tela passam a mostrar os botões do controle assim que ele é usado.
 
 **Para quem está começando:**
+- **Brilho** ajustável na tela inicial e na pausa (no controle: LT/RT na escolha, LB/RB na pausa).
+- Cada inimigo em luta mostra uma **barra de vida** sobre a cabeça (com nome nos mais fortes).
 - Todo inimigo mostra um **losango vermelho** sobre a cabeça enquanto prepara o golpe: é a hora de rolar.
 - **Modo assistido** (tela inicial ou pausa, vale na hora): metade do dano, golpes inimigos mais lentos, esquiva mais generosa, fôlego volta mais rápido, 2 frascos de cura a mais e mira automática no chefe.
 - Depois de uma queda, o chefe volta ao centro da arena e espera você se aproximar.

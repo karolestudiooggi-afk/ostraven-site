@@ -44,9 +44,9 @@ const SANITIZE = {
 // Acabamento: aberração cromática, gradação de cor, vinheta, grão, clarão de relâmpago,
 // tom vermelho de ferimento (só no jogo) e fade para preto.
 const FINAL_SHADER = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uFade: { value: 0 }, uFlash: { value: 0 }, uHurt: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uFade: { value: 0 }, uFlash: { value: 0 }, uHurt: { value: 0 }, uVig: { value: 1.22 }, uLift: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) } },
   vertexShader: VERT,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uFade, uFlash, uHurt; uniform vec2 uRes; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uFade, uFlash, uHurt, uVig, uLift; uniform vec2 uRes; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
     void main(){
       vec2 c = vUv-.5; float d = dot(c,c); float ca = .006*d;
@@ -54,7 +54,8 @@ const FINAL_SHADER = {
       float l = dot(col, vec3(.299,.587,.114));
       col = mix(col*vec3(.9,1.,1.1), col*vec3(1.08,1.,.9), smoothstep(.15,.75,l));
       col = (col-.5)*1.06+.5; col = max(col, 0.);
-      col *= 1. - d*1.22;
+      col *= 1. - d*uVig;
+      col += uLift * (1. - col) * .06;
       col = mix(col, vec3(l*.9,l*.15,l*.12) + vec3(.25,0.,0.)*d*2., uHurt*smoothstep(.05,.5,d)*.85);
       col += (hash(vUv*uRes + fract(uTime*7.)*91.) - .5) * .048;
       col += uFlash*vec3(.5,.58,.75)*.12;

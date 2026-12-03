@@ -23,7 +23,7 @@ export default {
   desc: 'Além do Arco, a única estrada para a Cidadela atravessa o abismo por uma ponte de forcas. A grade do portão só se ergue com os braseiros dos dois bastiões acesos — e, no fim da ponte, a Corva da Forca espera empoleirada.',
   dica: 'Escudeiros aparam golpes leves de frente: use o golpe forte para quebrar o escudo, ou ataque pelos lados.',
   fim: ['A ponte está livre', 'Fase 2 concluída'], vitoria: ['A forca está vazia', 'A Corva caiu'],
-  fogColor: 0x1d0f0b, exposure: 1.36, hemi: 1.05, fill: 1.1, moon: 2.7,
+  fogColor: 0x1d0f0b, exposure: 1.36, hemi: 1.05, fill: 1.1, moon: 2.9, lightDir: [-.35, .85, -.6],
   // crepúsculo de brasa: céu avermelhado, luz âmbar, névoa de fumaça
   paleta: { lo: [.13, .05, .03], hi: [.014, .006, .009], glow: [.45, .14, .05], cloudD: [.035, .018, .014], cloudL: [.36, .17, .09], moon: [1, .76, .52] },
   luzes: { moon: 0xffb27a, hemi: [0x6a4234, 0x1c1008], fill: 0xa06a56 }, spawn: [0, 11.5, Math.PI], introFrom: [0, 5, 21],
