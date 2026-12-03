@@ -10,8 +10,8 @@ import { vitoria } from '../fluxo.js';
 import { chefeEspera, criarNPCs, fala, updateNPCs, usavelBraseiro } from './comum.js';
 
 let lit = 0, npcs = [], gateK = 0, gateOpening = false, gateOpen = false, fight = false;
-const PRE = [AREA.start, AREA.deckA, AREA.bastA, AREA.bastB];
-const POST = [AREA.start, AREA.deckA, AREA.deckB, AREA.bastA, AREA.bastB, AREA.arena];
+const PRE = [AREA.start, AREA.deckA, AREA.bastA, AREA.bastB, AREA.passA, AREA.passB];
+const POST = [...PRE, AREA.deckB, AREA.arena];
 
 function openGate() {
   gateOpening = true; SFX.gate(); shake(.25);

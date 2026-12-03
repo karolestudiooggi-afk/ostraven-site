@@ -10,9 +10,12 @@ import { abyssGlow, archGeo, boxGeo, cliff, crenels, crows, merged, noose, place
 export const AREA = {
   start: { t: 'rect', x0: -6.5, x1: 6.5, z0: 3, z1: 15.5 },
   deckA: { t: 'rect', x0: -3.1, x1: 3.1, z0: -23.1, z1: 5 },
-  deckB: { t: 'rect', x0: -3.1, x1: 3.1, z0: -41, z1: -23.2 },
+  deckB: { t: 'rect', x0: -3.1, x1: 3.1, z0: -41, z1: -19 },   // sobrepõe o trecho de antes da grade: sem vão no portão
   bastA: { t: 'circ', x: -5.2, z: -9, r: 2.9 },
   bastB: { t: 'circ', x: 5.2, z: -17, r: 2.9 },
+  // passagens largas entre o tabuleiro e os bastiões
+  passA: { t: 'rect', x0: -4.6, x1: -2.4, z0: -10.8, z1: -7.2 },
+  passB: { t: 'rect', x0: 2.4, x1: 4.6, z0: -18.8, z1: -15.2 },
   arena: { t: 'circ', x: 0, z: -49, r: 9.6 },
 };
 export const GATE_Z = -24, GALLOWS_Z = -52.6, PERCH_Y = 5.62;
