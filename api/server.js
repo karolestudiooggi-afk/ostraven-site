@@ -36,13 +36,16 @@ async function ensureSchema() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS fase_conclusoes (
       id          bigserial PRIMARY KEY,
-      fase        smallint    NOT NULL CHECK (fase BETWEEN 1 AND 9),
+      fase        smallint    NOT NULL CHECK (fase BETWEEN 1 AND 99),
       tempo_seg   integer     NOT NULL CHECK (tempo_seg BETWEEN 10 AND 86400),
       mortes      integer     NOT NULL CHECK (mortes BETWEEN 0 AND 9999),
       assistido   boolean     NOT NULL DEFAULT false,
       criado_em   timestamptz NOT NULL DEFAULT now()
     );
     CREATE INDEX IF NOT EXISTS fase_conclusoes_fase_tempo ON fase_conclusoes (fase, tempo_seg);`);
+  // bancos antigos aceitavam só as fases 1 a 9: o limite agora vai até 99
+  await pool.query(`ALTER TABLE fase_conclusoes DROP CONSTRAINT IF EXISTS fase_conclusoes_fase_check;
+    ALTER TABLE fase_conclusoes ADD CONSTRAINT fase_conclusoes_fase_check CHECK (fase BETWEEN 1 AND 99);`);
   // traz as conclusões antigas da Fase 1 uma única vez
   const old = await pool.query(`SELECT to_regclass('public.fase1_conclusoes') IS NOT NULL AS tem`);
   if (old.rows[0].tem) {
@@ -53,7 +56,7 @@ async function ensureSchema() {
 }
 async function registrarFase(res, fase, b) {
   const tempo = Math.round(Number(b.tempo_seg)), mortes = Math.round(Number(b.mortes)), assistido = b.assistido === true;
-  if (!(Number.isInteger(fase) && fase >= 1 && fase <= 3 && tempo >= 10 && tempo <= 86400 && mortes >= 0 && mortes <= 9999)) return send(res, 400, { ok: false });
+  if (!(Number.isInteger(fase) && fase >= 1 && fase <= 99 && tempo >= 10 && tempo <= 86400 && mortes >= 0 && mortes <= 9999)) return send(res, 400, { ok: false });
   await pool.query('INSERT INTO fase_conclusoes (fase, tempo_seg, mortes, assistido) VALUES ($1, $2, $3, $4)', [fase, tempo, mortes, assistido]);
   const r = await pool.query('SELECT count(*)::int AS total, count(*) FILTER (WHERE tempo_seg < $2)::int AS melhores FROM fase_conclusoes WHERE fase = $1', [fase, tempo]);
   return send(res, 200, { ok: true, total: r.rows[0].total, posicao: r.rows[0].melhores + 1 });
