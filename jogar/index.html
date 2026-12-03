@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Ostraven — Fase 1: O Campo dos Juramentos</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#07080a">
+<meta property="og:title" content="Ostraven — Fase 1: O Campo dos Juramentos">
+<meta property="og:description" content="Jogue a primeira fase de Ostraven no navegador: acenda os três braseiros e enfrente o Carcereiro do Arco.">
+<meta property="og:image" content="%VITE_SITE_URL%og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Grenze+Gotisch:wght@500;700&family=Grenze:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/estilos/jogo.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<div id="loader" role="status" aria-live="polite">
+  <p class="got">Ostraven</p>
+  <span class="ld-track"><span id="ld-bar"></span></span>
+  <p id="ld-step">Carregando o motor 3D…</p>
+</div>
+
+<div id="hud" aria-live="polite">
+  <div class="bars">
+    <div class="bar" aria-label="Vida"><i class="lag" id="hp-lag"></i><i id="hp"></i></div>
+    <div class="bar st" aria-label="Fôlego"><i id="st"></i></div>
+    <div class="flasks"><svg viewBox="0 0 16 20" aria-hidden="true"><path fill="currentColor" d="M6 1h4v4l4 5v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7l4-5z"/></svg><span id="fl">3</span></div>
+  </div>
+  <div id="obj"></div>
+  <div id="prompt"></div>
+  <div id="talk"></div>
+  <div id="banner"><span class="t"></span><span class="s"></span></div>
+  <div id="boss"><div class="name">O Carcereiro do Arco</div><div class="bar"><i class="lag" id="bhp-lag"></i><i id="bhp"></i></div></div>
+  <div id="lock"></div>
+  <button class="menu-btn" id="pause-btn" type="button">Pausa</button>
+</div>
+
+<div id="touch" aria-hidden="true">
+  <div id="stick"><div id="knob"></div></div>
+  <button class="tb big" id="t-atk" type="button">Atacar</button>
+  <button class="tb" id="t-hvy" type="button">Golpe forte</button>
+  <button class="tb" id="t-dge" type="button">Esquivar</button>
+  <button class="tb" id="t-blk" type="button">Defender</button>
+  <button class="tb" id="t-heal" type="button">Curar</button>
+  <button class="tb" id="t-use" type="button">Acender</button>
+  <button class="tb" id="t-lock" type="button">Mirar</button>
+</div>
+
+<section class="screen" id="start" hidden>
+  <div class="card">
+    <h1>Fase 1</h1>
+    <h2>O Campo dos Juramentos</h2>
+    <p>A névoa de cinza tomou o campo onde os cavaleiros fincaram suas espadas. Como Dama Ysolt, acenda os três braseiros para empurrar a névoa — e esteja pronta para o que guarda o Arco de Vésper.</p>
+    <div class="keys" id="keys-desk">
+      <div><b>W A S D</b> andar</div><div><b>Shift</b> correr</div>
+      <div><b>Mouse</b> girar a câmera</div><div><b>Clique</b> atacar</div>
+      <div><b>Botão direito</b> defender</div><div><b>F</b> golpe forte</div>
+      <div><b>Espaço</b> esquivar</div><div><b>R</b> beber brasa (cura)</div>
+      <div><b>E</b> acender braseiro / falar</div><div><b>Q</b> mirar no inimigo</div>
+    </div>
+    <p class="small" id="keys-pad">Controle: analógicos movem e giram a câmera · RB atacar · RT golpe forte · LB defender · B esquivar · A interagir · X curar · R3 mirar.</p>
+    <div class="row"><button class="btn" id="go" type="button">Começar</button><a class="btn ghost" href="/">Voltar ao site</a></div>
+    <p class="small" style="margin-top:14px">Use fones de ouvido. Esc pausa o jogo.</p>
+  </div>
+</section>
+
+<section class="screen" id="pause" hidden>
+  <div class="card">
+    <h1>Pausa</h1>
+    <div class="row" style="margin-top:20px">
+      <button class="btn" id="resume" type="button">Continuar</button>
+      <button class="btn ghost" id="snd" type="button">Som: ligado</button>
+      <button class="btn ghost" id="restart" type="button">Recomeçar a fase</button>
+      <a class="btn ghost" href="/">Voltar ao site</a>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="end" hidden>
+  <div class="card">
+    <h1>O Arco está livre</h1>
+    <h2>Fase 1 concluída</h2>
+    <div class="stats"><div><b id="e-time">0:00</b><span>tempo</span></div><div><b id="e-deaths">0</b><span>quedas</span></div><div><b id="e-kills">0</b><span>Ocos abatidos</span></div></div>
+    <p id="e-rank" class="small"></p>
+    <p>A vigília continua no jogo completo. Entre na lista para saber quando a próxima fase abrir.</p>
+    <div class="row"><a class="btn" href="/#lista">Entrar na lista de desejos</a><button class="btn ghost" id="again" type="button">Jogar de novo</button><a class="btn ghost" href="/">Voltar ao site</a></div>
+  </div>
+</section>
+
+<script>
+{
+  window.__ostFail = () => { const l = document.getElementById('loader'); if (l && !window.__ostOK) l.querySelector('#ld-step').textContent = 'Seu navegador não conseguiu abrir o 3D. Tente no Chrome, Edge ou Firefox atualizados.'; };
+  setTimeout(() => { if (!window.__ostOK) window.__ostFail(); }, 40000);
+  try { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) window.__ostFail(); } catch (e) { window.__ostFail(); }
+  if (matchMedia('(pointer: coarse)').matches) { document.documentElement.classList.add('touch'); document.getElementById('keys-desk').style.display = 'none'; document.getElementById('keys-pad').textContent = 'No celular: arraste à esquerda para andar e à direita para girar a câmera. Use os botões para lutar. Também funciona com controle.'; }
+}
+</script>
+<script type="module" src="/src/jogo/main.js"></script>
+</body>
+</html>

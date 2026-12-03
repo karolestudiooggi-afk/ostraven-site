@@ -1,0 +1,13 @@
+/* Base compartilhada: tokens de cor, reset e botões (site e jogo) */
+:root{color-scheme:dark;--bg:#07080a;--ink:#ebe5d8;--mut:#ada699;--line:rgba(235,229,216,.14);--blood:#a8222a;--blood-hi:#d4444b;--ember:#e3a24a;--panel:rgba(8,9,12,.66)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 22px;border:1px solid var(--blood);background:var(--blood);color:#fff5f0;font:600 16px 'Grenze',Georgia,serif;text-decoration:none;cursor:pointer;border-radius:2px;transition:background .25s,border-color .25s;white-space:nowrap}
+.btn:hover{background:var(--blood-hi);border-color:var(--blood-hi)}
+.btn svg{width:14px;height:14px}
+.btn.ghost{background:rgba(7,8,10,.38);border-color:rgba(235,229,216,.38);color:var(--ink)}
+.btn.ghost:hover{border-color:var(--ink);background:rgba(7,8,10,.6)}
+.btn.small{min-height:44px;padding:0 16px;font-size:15px}
+:focus-visible{outline:2px solid var(--blood-hi);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}

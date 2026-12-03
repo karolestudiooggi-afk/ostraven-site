@@ -1,28 +1,51 @@
 # Ostraven — A Vigília das Cinzas · site + Fase 1 jogável
 
-Site do estúdio Gralha Cinza com abertura cinematográfica em 3D (Three.js/WebGL), narração, lista de desejos salva em Postgres e a **Fase 1 jogável no navegador** (`/jogar/`).
+Site do estúdio Gralha Cinza com abertura cinematográfica em 3D (Three.js/WebGL), narração, lista de desejos salva em Postgres e a **Fase 1 jogável no navegador** (`/jogar`).
 
 ## Estrutura
 
+Projeto **Vite** multipágina, com módulos JavaScript separados por responsabilidade e rotas limpas (`/` e `/jogar`).
+
 ```
-site/                 ← tudo que o navegador recebe (servido pelo Nginx)
-  index.html          ← landing page cinematográfica
-  jogar/index.html    ← Fase 1: O Campo dos Juramentos
-  audio/              ← narração da abertura (MP3)
-  og.jpg              ← imagem de prévia para WhatsApp/redes
-  vendor/three/       ← Three.js r170 (MIT), servido localmente
-api/                  ← API Node pequena: lista de desejos e tempos da Fase 1
-db/init.sql           ← tabelas do Postgres (criadas na primeira subida)
-docker-compose.yml    ← site + API + Postgres próprio, isolados
-deploy/               ← config do Nginx (container e versão sem Docker)
-fonte/                ← código-fonte para editar
-  template.html       ← HTML/CSS/textos do site
-  jogo.html           ← HUD e menus do jogo
-  src/                ← mundo, materiais e personagens (compartilhado)
-  jogo/               ← esqueleto articulado, combate, IA, fase
-  build.py            ← gera site/index.html e site/jogar/index.html
-  url.txt             ← endereço público (usado na imagem de prévia)
+index.html                 ← página do site (só a estrutura HTML)
+jogar/index.html           ← página da Fase 1 (servida em /jogar)
+src/
+  motor/                   ← código 3D compartilhado pelo site e pelo jogo
+    util.js                  ruído, texturas procedurais, geometria e materiais
+    cena.js                  a cena Three.js
+    mundo.js                 céu, lua, ruínas, fogo, névoa, partículas, colisões, relevo
+    personagens.js           os quatro portadores (modelos procedurais)
+    render.js                renderizador, reflexos e pós-processamento cinematográfico
+  site/
+    main.js                  abertura, câmera guiada pela rolagem, narração e som
+    ui.js                    menu do celular, animações dos cartões e lista de desejos
+  jogo/
+    rig.js                   esqueleto articulado, IK dos braços e poses de combate
+    main.js                  lógica da Fase 1: jogadora, IA, combate, braseiros, chefe, HUD, sons
+  estilos/
+    base.css · site.css · jogo.css
+public/                    ← arquivos copiados como estão (narração, og.jpg, favicon)
+api/                       ← API Node: lista de desejos e tempos da Fase 1
+db/init.sql                ← tabelas do Postgres
+deploy/
+  web.Dockerfile             compila com Vite e serve com Nginx
+  nginx-docker.conf          rotas limpas, cache e proxy da API
+docker-compose.yml         ← site + API + Postgres próprio
+vite.config.js · package.json
+.env.production            ← endereço público (imagem de prévia)
 ```
+
+O build gera arquivos com hash no nome (`/assets/three-…js`, `/assets/motor-…js` etc.). O Three.js e o motor ficam em arquivos próprios, baixados uma vez e reaproveitados entre o site e o jogo.
+
+## Desenvolvimento
+
+```bash
+npm install
+npm run dev        # http://localhost:5173  (o jogo fica em /jogar/)
+npm run build      # gera dist/
+npm run preview    # serve o dist/ localmente
+```
+Com a API rodando em `localhost:3000`, o `npm run dev` já repassa `/api` para ela.
 
 ## Subir com Docker (recomendado)
 
@@ -48,14 +71,13 @@ docker compose ps
 curl -s localhost:8080/api/health     # deve responder {"ok":true}
 ```
 
-Site: `http://IP_DA_VPS:8080` · Jogo: `http://IP_DA_VPS:8080/jogar/`
+Site: `http://IP_DA_VPS:8080` · Jogo: `http://IP_DA_VPS:8080/jogar`
 
 ### Atualizar depois
 ```bash
-cd /var/www/ostraven-site && git pull
-docker compose up -d --build   # só é necessário rebuild se mudou algo em api/
+cd /var/www/ostraven-site && git pull && docker compose up -d --build
 ```
-O site (`site/`) é montado direto no container, então mudanças nele valem logo após o `git pull`.
+O container `web` compila o site sozinho (Node + Vite) e serve só o resultado com o Nginx.
 
 ### Lista de desejos
 - Baixar em CSV: `http://IP_DA_VPS:8080/api/admin/lista.csv?token=SEU_ADMIN_TOKEN` (o token está no `.env`).
@@ -63,7 +85,7 @@ O site (`site/`) é montado direto no container, então mudanças nele valem log
 - Backup: `docker compose exec db pg_dump -U ostraven ostraven > backup_$(date +%F).sql`
 
 ### Com domínio e HTTPS
-Aponte o domínio para a VPS e coloque um proxy na frente da porta 8080 (Nginx da VPS com Certbot, Caddy, Traefik etc.). Depois rode `python3 fonte/build.py --url https://seu-dominio.com.br/` para a imagem de prévia usar o endereço novo (ou edite `fonte/url.txt`).
+Aponte o domínio para a VPS e coloque um proxy na frente da porta 8080 (Nginx da VPS com Certbot, Caddy, Traefik etc.). Depois troque `VITE_SITE_URL` em `.env.production` pelo domínio novo e rode `docker compose up -d --build`.
 
 ## A Fase 1
 
@@ -84,15 +106,14 @@ Mecânicas: fôlego (ataques, esquivas e defesa gastam), 3 brasas de cura recarr
 
 ## Editar
 
-1. Edite `fonte/template.html` (site), `fonte/jogo.html` (telas do jogo) ou os `.js` em `fonte/src/` e `fonte/jogo/`.
-2. Rode `python3 fonte/build.py`.
-3. `git commit` e `git pull` na VPS.
-
-Para testar no PC: `cd site && python -m http.server 8000` → http://localhost:8000 (a lista de desejos só salva com a API rodando via Docker).
+- Textos e seções do site: `index.html` · visual: `src/estilos/site.css`
+- Telas do jogo: `jogar/index.html` · visual: `src/estilos/jogo.css`
+- Cena, personagens e combate: arquivos em `src/`
+- Rode `npm run dev` para ver na hora; depois `git push` e, na VPS, `git pull && docker compose up -d --build`.
 
 ## Créditos e licenças
 
-- Three.js © Three.js authors — MIT (`site/vendor/three/LICENSE`).
+- Three.js © Three.js authors — MIT (instalado via npm).
 - Fontes Grenze Gotisch, Grenze e EB Garamond via Google Fonts — SIL Open Font License.
 - Narração: voz sintética Piper “pt-br edresson” (Rhasspy), treinada no TTS-Portuguese Corpus de Edresson Casanova — **CC BY 4.0** (crédito no rodapé do site).
 - Cena, personagens, jogo, textos e logotipo criados para este projeto. Nomes, datas e plataformas são conteúdo provisório.

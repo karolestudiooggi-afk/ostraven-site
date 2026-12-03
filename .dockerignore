@@ -1,0 +1,6 @@
+node_modules
+dist
+.git
+.env
+api/node_modules
+*.zip
