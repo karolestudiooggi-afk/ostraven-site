@@ -10,6 +10,7 @@ import { IN, gatherInput, initInput, press, readPad, take } from './entrada.js';
 import { initFx, updateFx } from './efeitos.js';
 import { criarJogadora, respawn, softTarget, updatePlayer } from './jogadora.js';
 import { HEROIS } from './herois.js';
+import { refazerNPCs } from './fases/comum.js';
 import { prepMats, updateEnemy } from './inimigos.js';
 import { updateHazards } from './perigos.js';
 import { setupScreens, startGame } from './fluxo.js';
@@ -46,6 +47,7 @@ step(3, `Erguendo ${info.nome}…`); await tick();
 if (F.paleta) skyPalette(F.paleta);
 F.build();
 criarJogadora(HEROIS[pref.get('heroi', 'ysolt')] ? pref.get('heroi', 'ysolt') : 'ysolt', ...F.spawn);
+refazerNPCs(); // quem você escolheu não aparece também como NPC
 sanitizeNormals(scene);
 
 // ---------- luzes e pós ----------
